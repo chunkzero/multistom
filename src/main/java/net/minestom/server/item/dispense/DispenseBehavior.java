@@ -56,7 +56,7 @@ public sealed interface DispenseBehavior extends Holder.Direct<DispenseBehavior>
     /**
      * Creates a new registry for dispense behaviors, loading the vanilla behaviors.
      *
-     * @see net.minestom.server.MinecraftServer to get an existing instance of the registry
+     * @see net.minestom.server.ServerProcess#registries() to get an existing instance of the registry
      */
     @ApiStatus.Internal
     static DynamicRegistry<DispenseBehavior> createDefaultRegistry(Registries registries) {

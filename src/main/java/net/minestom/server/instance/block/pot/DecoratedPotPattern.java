@@ -26,7 +26,7 @@ public sealed interface DecoratedPotPattern extends Holder.Direct<DecoratedPotPa
     /**
      * <p>Creates a new registry for decorated pot patterns, loading the vanilla patterns.</p>
      *
-     * @see net.minestom.server.MinecraftServer to get an existing instance of the registry
+     * @see net.minestom.server.ServerProcess#registries() to get an existing instance of the registry
      */
     @ApiStatus.Internal
     static DynamicRegistry<DecoratedPotPattern> createDefaultRegistry() {
