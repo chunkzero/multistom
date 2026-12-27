@@ -1,3 +1,10 @@
+# Multistom
+
+> [!IMPORTANT]
+> **Multistom is retired and no longer maintained.** Use [Minestom](https://github.com/Minestom/Minestom) instead: it has the same `net.minestom.*` packages and wider library support. The last Minecraft version supported here is 26.2.
+>
+> Multistom let one JVM run several independent servers. To keep groups of players apart in one server, use instances, with event nodes and player groups of your own. Published versions stay available.
+
 ![banner](banner_dark.png#gh-dark-mode-only)
 ![banner](banner_light.png#gh-light-mode-only)
 
