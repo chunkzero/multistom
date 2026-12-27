@@ -1,5 +1,10 @@
 # Multistom
 
+> [!IMPORTANT]
+> **Multistom is retired and no longer maintained.** Use [Minestom](https://github.com/Minestom/Minestom) instead: it has the same `net.minestom.*` packages and wider library support. The last Minecraft version supported here is 26.2.
+>
+> Multistom let one JVM run several independent servers. To keep groups of players apart in one server, use instances, with event nodes and player groups of your own. Published versions stay available.
+
 A fork of [Minestom](https://github.com/Minestom/Minestom), published to the chunkzero Maven repository as `com.chunkzero.multistom:multistom` and `com.chunkzero.multistom:multistom-testing`. Java packages remain `net.minestom.*`, so it is a drop-in replacement for Minestom.
 
 ## Versions
