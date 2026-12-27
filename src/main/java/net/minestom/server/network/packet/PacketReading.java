@@ -222,6 +222,8 @@ public final class PacketReading {
         try {
             packetLength = buffer.read(VAR_INT);
         } catch (IndexOutOfBoundsException _) {
+            buffer.readIndex(beginMark);
+            if (buffer.readableBytes() >= MAX_VAR_INT_SIZE) throw new DataFormatException("Packet length too long");
             // Couldn't read a single var-int
             return new Result.Failure<>(MAX_VAR_INT_SIZE);
         }
@@ -248,7 +250,7 @@ public final class PacketReading {
         final PacketRegistry<? extends T> registry = parser.stateRegistry(state);
         final long offset = buffer.advanceRead(packetLength); // ensureReadable checked above
         final NetworkBuffer slice = buffer.slice(offset, packetLength, 0, packetLength).readOnly();
-        final @Nullable T packet = readFramedPacket(slice, registry, compressed, maxPacketSize, packetReader, pool);
+        final @Nullable T packet = readFramedPacket(slice, registry, compressed && state != ConnectionState.LOGIN, maxPacketSize, packetReader, pool);
         if (packet == null) return skippedResult();
         final ConnectionState nextState = stateUpdater.apply(packet, state);
         return new Result.Success<>(new ParsedPacket<>(nextState, packet));

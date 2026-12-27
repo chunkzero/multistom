@@ -12,7 +12,7 @@ jobs:
       group: publish-release
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: # Fetch tags to check whether this version is already tagged
           fetch-depth: 0
 
@@ -43,12 +43,14 @@ jobs:
           echo "Version: ${TAG#v}" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Setup Java
-        uses: actions/setup-java@v6
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: graalvm
           java-version: 25
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v6
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-disabled: true
 
       - name: Run Tracing Agent # There is a slight race that we have to solve by rerunning
         run: ./gradlew -Pagent test
@@ -99,7 +101,7 @@ jobs:
           maven-r2 publish --repository default/releases -- ./gradlew :publishAllPublicationsToMavenR2Repository :testing:publishAllPublicationsToMavenR2Repository
 
       - name: Deploy javadoc to its assigned branch
-        uses: s0/git-publish-subdir-action@develop
+        uses: s0/git-publish-subdir-action@ac113f6bfe8896e85a373534242c949a7ea74c98 # develop
         env:
           REPO: self
           BRANCH: javadoc
@@ -110,7 +112,7 @@ jobs:
 
       - name: Create GitHub Release
         if: steps.version.outputs.published != 'true'
-        uses: softprops/action-gh-release@v3
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
           tag_name: ${{ steps.version.outputs.tag }}
           prerelease: ${{ contains(steps.version.outputs.version, '-') }}

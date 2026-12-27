@@ -86,7 +86,7 @@ class ProcessCommandOwnershipTest {
 
                 @Override
                 public ArgumentParserType parser() {
-                    return ArgumentParserType.STRING;
+                    return ArgumentParserType.WORD;
                 }
             };
             value.setDefaultValue((_, context) -> {

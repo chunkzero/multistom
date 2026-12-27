@@ -2,8 +2,12 @@ package net.minestom.server.instance.palette;
 
 import net.minestom.server.coordinate.Point;
 import net.minestom.server.coordinate.Vec;
+import net.minestom.server.instance.block.Block;
 import net.minestom.server.network.NetworkBuffer;
+import net.minestom.server.utils.MathUtils;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.HashSet;
 import java.util.Random;
@@ -694,7 +698,7 @@ public class PaletteTest {
 
     @Test
     public void serializationBiomeDirect() {
-        final var serializer = Palette.biomeSerializer(128);
+        final var serializer = Palette.biomeSerializer(2048);
         NetworkBuffer buffer = NetworkBuffer.resizableBuffer();
         Palette palette = Palette.biomes();
         Random random = new Random(12345);
@@ -703,6 +707,20 @@ public class PaletteTest {
         buffer.write(serializer, palette);
 
         Palette deserialized = buffer.read(serializer);
+        assertTrue(palette.compare(deserialized));
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {68, 256})
+    public void serializationBiomeDirectFewBiomes(int biomeCount) {
+        final var serializer = Palette.biomeSerializer(biomeCount);
+        Palette palette = Palette.biomes();
+        palette.setAll((x, y, z) -> (x + z * 16 + y * 256) % 68);
+
+        byte[] bytes = NetworkBuffer.makeArray(buffer -> buffer.write(serializer, palette));
+        assertTrue(bytes[0] <= Palette.BIOME_PALETTE_MAX_BITS);
+
+        Palette deserialized = NetworkBuffer.wrap(bytes, 0, bytes.length).read(serializer);
         assertTrue(palette.compare(deserialized));
     }
 
@@ -1041,6 +1059,13 @@ public class PaletteTest {
         long[] values = new long[] { 0x01230123, 0x00130013, 0x33333333, 0x22222222 };
         testPalette.load(palette, values);
         assertEquals(testPalette.maxSize() - 12, testPalette.count());
+    }
+
+    @Test
+    public void blockDirectBitsFitAllStates() {
+        //noinspection MisorderedAssertEqualsArguments
+        assertEquals(MathUtils.bitsToRepresent(Block.statesCount() - 1), Palette.BLOCK_PALETTE_DIRECT_BITS,
+                     "direct palette cannot fit all block states");
     }
 
 }

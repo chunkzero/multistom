@@ -21,7 +21,9 @@ import net.minestom.server.network.packet.server.ServerPacket;
 import net.minestom.server.network.packet.server.common.DisconnectPacket;
 import net.minestom.server.network.packet.server.common.PluginMessagePacket;
 import net.minestom.server.network.packet.server.configuration.FinishConfigurationPacket;
+import net.minestom.server.network.packet.server.login.ApplyOptionsPacket;
 import net.minestom.server.network.packet.server.login.LoginPluginRequestPacket;
+import net.minestom.server.network.packet.server.login.LoginSuccessPacket;
 import net.minestom.server.network.packet.server.login.SetCompressionPacket;
 import net.minestom.server.network.packet.server.play.SetSlotPacket;
 import net.minestom.server.network.packet.server.play.StartConfigurationPacket;
@@ -70,33 +72,39 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class ProcessPacketOwnershipTest {
     @ParameterizedTest
     @CsvSource({"0, 32", "32, 512"})
-    void compressionStartsAfterItsQueuedNegotiationPacket(int firstThreshold, int secondThreshold) throws Exception {
+    void compressionStartsAfterTheLogin(int firstThreshold, int secondThreshold) throws Exception {
         try (var pair = new ServerProcessPair();
              var first = new Session(pair.first()); var second = new Session(pair.second())) {
-            var before = new LoginPluginRequestPacket(1, "test:before", new byte[200]);
-            var after = new LoginPluginRequestPacket(2, "test:after", new byte[200]);
-            var cached = new CachedPacket(after);
+            var login = new LoginPluginRequestPacket(1, "test:login", new byte[200]);
+            var success = new LoginSuccessPacket(new GameProfile(UUID.randomUUID(), "Player"), UUID.randomUUID(),
+                    ApplyOptionsPacket.OPTION_COMPRESSION);
+            var configuration = new PluginMessagePacket("test:configuration", new byte[200]);
+            var cached = new CachedPacket(configuration);
             for (var session : List.of(first, second)) {
                 int threshold = session == first ? firstThreshold : secondThreshold;
                 session.process.setCompressionThreshold(threshold);
                 session.connection.setServerState(ConnectionState.LOGIN);
-                session.connection.sendPacket(before);
                 if (threshold > 0) session.connection.startCompression();
                 else assertThrows(IllegalStateException.class, session.connection::startCompression);
                 // Unstarted processes can still change settings; an existing negotiation must stay stable.
                 session.process.setCompressionThreshold(1024);
+                session.connection.sendPacket(login);
+                session.connection.sendPacket(success);
                 session.connection.sendPacket(cached);
                 session.connection.flushSync();
                 var buffer = session.takeBuffer();
-                assertEquals(before, readOne(buffer, ConnectionState.LOGIN, false));
                 if (threshold > 0) {
-                    assertEquals(new SetCompressionPacket(threshold), readOne(buffer, ConnectionState.LOGIN, false));
+                    assertEquals(new SetCompressionPacket(threshold), readOne(buffer, ConnectionState.LOGIN, true));
+                }
+                assertEquals(login, readOne(buffer, ConnectionState.LOGIN, threshold > 0));
+                assertEquals(success, readOne(buffer, ConnectionState.LOGIN, threshold > 0));
+                if (threshold > 0) {
                     var header = buffer.readOnly();
                     header.read(VAR_INT);
                     int dataLength = header.read(VAR_INT);
                     assertEquals(threshold < 200, dataLength > 0);
                 }
-                assertEquals(after, readOne(buffer, ConnectionState.LOGIN, threshold > 0));
+                assertEquals(configuration, readOne(buffer, ConnectionState.CONFIGURATION, threshold > 0));
                 assertEquals(0, buffer.readableBytes());
                 assertEquals(threshold, session.connection.packetContext().compressionThreshold());
             }

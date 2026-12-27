@@ -68,6 +68,8 @@ sealed interface Particles permits Particle {
 
     Particle EXPLOSION = ParticleImpl.get(ParticleKeys.EXPLOSION);
 
+    Particle FREEZING = ParticleImpl.get(ParticleKeys.FREEZING);
+
     Particle GUST = ParticleImpl.get(ParticleKeys.GUST);
 
     Particle SMALL_GUST = ParticleImpl.get(ParticleKeys.SMALL_GUST);
@@ -91,6 +93,12 @@ sealed interface Particles permits Particle {
     Particle CHERRY_LEAVES = ParticleImpl.get(ParticleKeys.CHERRY_LEAVES);
 
     Particle PALE_OAK_LEAVES = ParticleImpl.get(ParticleKeys.PALE_OAK_LEAVES);
+
+    Particle RED_POPLAR_LEAVES = ParticleImpl.get(ParticleKeys.RED_POPLAR_LEAVES);
+
+    Particle ORANGE_POPLAR_LEAVES = ParticleImpl.get(ParticleKeys.ORANGE_POPLAR_LEAVES);
+
+    Particle YELLOW_POPLAR_LEAVES = ParticleImpl.get(ParticleKeys.YELLOW_POPLAR_LEAVES);
 
     Particle.TintedLeaves TINTED_LEAVES = ParticleImpl.get(ParticleKeys.TINTED_LEAVES);
 
@@ -128,8 +136,6 @@ sealed interface Particles permits Particle {
 
     Particle ITEM_COBWEB = ParticleImpl.get(ParticleKeys.ITEM_COBWEB);
 
-    Particle ITEM_SNOWBALL = ParticleImpl.get(ParticleKeys.ITEM_SNOWBALL);
-
     Particle LARGE_SMOKE = ParticleImpl.get(ParticleKeys.LARGE_SMOKE);
 
     Particle LAVA = ParticleImpl.get(ParticleKeys.LAVA);
@@ -166,9 +172,9 @@ sealed interface Particles permits Particle {
 
     Particle BUBBLE_POP = ParticleImpl.get(ParticleKeys.BUBBLE_POP);
 
-    Particle CURRENT_DOWN = ParticleImpl.get(ParticleKeys.CURRENT_DOWN);
+    Particle.CurrentDown CURRENT_DOWN = ParticleImpl.get(ParticleKeys.CURRENT_DOWN);
 
-    Particle BUBBLE_COLUMN_UP = ParticleImpl.get(ParticleKeys.BUBBLE_COLUMN_UP);
+    Particle.BubbleColumnUp BUBBLE_COLUMN_UP = ParticleImpl.get(ParticleKeys.BUBBLE_COLUMN_UP);
 
     Particle NAUTILUS = ParticleImpl.get(ParticleKeys.NAUTILUS);
 

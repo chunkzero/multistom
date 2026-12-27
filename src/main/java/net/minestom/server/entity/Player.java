@@ -348,7 +348,7 @@ public class Player extends LivingEntity implements CommandSender, HoverEventSou
                 ServerProperties.CHUNK_VIEW_DISTANCE.get(), ServerProperties.CHUNK_VIEW_DISTANCE.get(),
                 false, true, false,
                 new PlayerSpawnInfo(dimensionTypeId, spawnInstance.getDimensionName(),
-                        spawnInstance.getHashedSeed(), gameMode, null, false, levelFlat,
+                        gameMode, null, levelFlat,
                         deathLocation, portalCooldown, DEFAULT_SEA_LEVEL),
                 // Always leave online mode & chat secure chat enabled
                 // so the client makes a chat session and shows tablist heads.
@@ -553,7 +553,7 @@ public class Player extends LivingEntity implements CommandSender, HoverEventSou
         refreshHealth();
 
         sendPacket(new RespawnPacket(new PlayerSpawnInfo(dimensionTypeId, instance.getDimensionName(),
-                instance.getHashedSeed(), gameMode, gameMode, false, levelFlat,
+                gameMode, gameMode, levelFlat,
                 deathLocation, portalCooldown, DEFAULT_SEA_LEVEL), (byte) RespawnPacket.COPY_ALL));
         refreshClientStateAfterRespawn();
 
@@ -782,31 +782,14 @@ public class Player extends LivingEntity implements CommandSender, HoverEventSou
             // Player instance changed, clear current viewable collections
             if (updateChunks) {
                 final int oldViewDistance = effectiveViewDistance();
-                final int newViewDistance = effectiveViewDistance(instance);
-                final int newChunkX = spawnPosition.chunkX();
-                final int newChunkZ = spawnPosition.chunkZ();
                 ChunkRange.chunksInRange(
-                        (int) this.chunksLoadedByClient.x(), (int) this.chunksLoadedByClient.z(), oldViewDistance,
-                        (x, z) -> {
-                            boolean inNewView = Math.abs(x - newChunkX) <= newViewDistance
-                                    && Math.abs(z - newChunkZ) <= newViewDistance;
-                            if (!inNewView) {
-                                // Only send UnloadChunkPacket for chunks no longer in the new view.
-                                // This alleviates a 26.2 client bug where, if it processes an UnloadChunkPacket
-                                // and a ChunkDataPacket for the same chunk in the same frame, the chunk disappears.
-                                // https://bugs.mojang.com/browse/MC/issues/MC-310041
-                                // TODO(26.3): Revert this change; the client bug is fixed in 26.3-snapshot5
-                                sendPacket(new UnloadChunkPacket(x, z));
-                            }
-                            process().eventHandler().call(new PlayerChunkUnloadEvent(this, x, z));
-                        }
+                        (int) this.chunksLoadedByClient.x(), (int) this.chunksLoadedByClient.z(),
+                        oldViewDistance, chunkRemover
                 );
             }
         }
 
-        if (dimensionChange) {
-            sendDimension(instance.getDimensionType(), instance.getDimensionName(), instance.getHashedSeed());
-        }
+        if (dimensionChange) sendDimension(instance.getDimensionType(), instance.getDimensionName());
 
         var _ = super.setInstance(instance, spawnPosition);
 
@@ -1364,8 +1347,8 @@ public class Player extends LivingEntity implements CommandSender, HoverEventSou
         final PlayerInfoUpdatePacket addPlayerPacket = getAddPlayerToList();
 
         final RespawnPacket respawnPacket = new RespawnPacket(new PlayerSpawnInfo(dimensionTypeId,
-                instance.getDimensionName(), instance.getHashedSeed(), gameMode, gameMode,
-                false, levelFlat, deathLocation, portalCooldown,
+                instance.getDimensionName(), gameMode, gameMode,
+                levelFlat, deathLocation, portalCooldown,
                 DEFAULT_SEA_LEVEL), (byte) RespawnPacket.COPY_ALL);
 
         sendPacket(removePlayerPacket);
@@ -1839,14 +1822,13 @@ public class Player extends LivingEntity implements CommandSender, HoverEventSou
      * Mostly unsafe since it requires sending chunks after.
      *
      * @param dimensionType the new player dimension
-     * @param hashedSeed    the {@link Instance#getHashedSeed()} of the dimension being entered
      */
-    protected void sendDimension(RegistryKey<DimensionType> dimensionType, String dimensionName, long hashedSeed) {
+    protected void sendDimension(RegistryKey<DimensionType> dimensionType, String dimensionName) {
         Check.argCondition(instance.getDimensionName().equals(dimensionName),
                 "The dimension needs to be different than the current one!");
         this.dimensionTypeId = process().registries().dimensionType().getId(dimensionType);
         sendPacket(new RespawnPacket(new PlayerSpawnInfo(dimensionTypeId, dimensionName,
-                hashedSeed, gameMode, gameMode, false, levelFlat,
+                gameMode, gameMode, levelFlat,
                 deathLocation, portalCooldown, DEFAULT_SEA_LEVEL), (byte) RespawnPacket.COPY_ALL));
         refreshClientStateAfterRespawn();
     }
@@ -1939,6 +1921,7 @@ public class Player extends LivingEntity implements CommandSender, HoverEventSou
 
             newInventory.addViewer(this);
             this.openInventory = newInventory;
+            clickPreprocessor.clearCache();
         });
         return !inventoryOpenEvent.isCancelled();
     }
@@ -1956,10 +1939,11 @@ public class Player extends LivingEntity implements CommandSender, HoverEventSou
 
     @ApiStatus.Internal
     public void closeInventory(boolean fromClient, byte windowId) {
-        AbstractInventory openInventory = windowId == 0 ? getInventory() : getOpenInventory();
+        AbstractInventory openInventory = getOpenInventory();
+        if (openInventory == null) openInventory = getInventory();
 
-        // Nothing happens if it has the wrong ID or if there's no inventory
-        if (openInventory == null || windowId != openInventory.getWindowId()) return;
+        // Nothing happens if it has the wrong ID
+        if (windowId != openInventory.getWindowId()) return;
 
         InventoryCloseEvent inventoryCloseEvent = new InventoryCloseEvent(openInventory, this, fromClient);
         process().eventHandler().call(inventoryCloseEvent);

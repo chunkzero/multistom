@@ -101,7 +101,6 @@ module net.minestom.server {
     exports net.minestom.server.event.trait;
     exports net.minestom.server.exception;
     exports net.minestom.server.extras.lan;
-    exports net.minestom.server.extras.mojangAuth;
     exports net.minestom.server.game;
     exports net.minestom.server.gamedata;
     exports net.minestom.server.instance;
@@ -110,8 +109,10 @@ module net.minestom.server {
     exports net.minestom.server.instance.block;
     exports net.minestom.server.instance.block.banner;
     exports net.minestom.server.instance.block.jukebox;
+    exports net.minestom.server.instance.block.pot;
     exports net.minestom.server.instance.block.predicate;
     exports net.minestom.server.instance.block.rule;
+    exports net.minestom.server.instance.block.transformer;
     exports net.minestom.server.instance.fluid;
     exports net.minestom.server.instance.gamerule;
     exports net.minestom.server.instance.generator;
@@ -126,6 +127,7 @@ module net.minestom.server {
     exports net.minestom.server.item.book;
     exports net.minestom.server.item.component;
     exports net.minestom.server.item.crossbow;
+    exports net.minestom.server.item.dispense;
     exports net.minestom.server.item.enchant;
     exports net.minestom.server.item.instrument;
     exports net.minestom.server.item.predicate;
@@ -133,6 +135,7 @@ module net.minestom.server {
     exports net.minestom.server.listener.common;
     exports net.minestom.server.listener.manager;
     exports net.minestom.server.listener.preplay;
+    exports net.minestom.server.loot.number;
     exports net.minestom.server.message;
     exports net.minestom.server.monitoring;
     exports net.minestom.server.network;
@@ -194,6 +197,7 @@ module net.minestom.server {
     exports net.minestom.server.world.biome;
     exports net.minestom.server.world.timeline;
     exports net.minestom.server.world.clock;
+    exports net.minestom.server.world.generation;
 
     provides ComponentLoggerProvider with MinestomComponentLoggerProvider;
     provides ANSIComponentSerializer.Provider with MinestomAnsiComponentSerializerProvider;

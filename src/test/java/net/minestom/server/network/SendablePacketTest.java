@@ -1,14 +1,13 @@
 package net.minestom.server.network;
 
 import net.kyori.adventure.text.Component;
-import net.minestom.server.entity.PlayerHand;
 import net.minestom.server.network.packet.PacketBufferPool;
 import net.minestom.server.network.packet.PacketEncodingContext;
 import net.minestom.server.network.packet.PacketReading;
 import net.minestom.server.network.packet.PacketVanilla;
 import net.minestom.server.network.packet.PacketWriting;
 import net.minestom.server.network.packet.client.ClientPacket;
-import net.minestom.server.network.packet.client.play.ClientAnimationPacket;
+import net.minestom.server.network.packet.client.play.ClientPunchPacket;
 import net.minestom.server.network.packet.server.CachedPacket;
 import net.minestom.server.network.packet.server.play.SystemChatPacket;
 import net.minestom.server.registry.Registries;
@@ -167,7 +166,7 @@ public class SendablePacketTest {
 
     @Test
     public void trimmed() throws DataFormatException {
-        var packet = new ClientAnimationPacket(PlayerHand.MAIN);
+        var packet = new ClientPunchPacket();
 
         var buffer = PacketWriting.allocateTrimmedPacket(NetworkBuffer.staticBuffer(16),
                 PacketVanilla.CLIENT_PACKET_PARSER, ConnectionState.PLAY, packet, 0);

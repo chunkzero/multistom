@@ -4,38 +4,26 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.Collection;
 import java.util.Collections;
-import java.util.List;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
-/** Mutable tags and their revision, independent of the registry's entry storage. */
+/** Mutable tag definitions and their revision, independent of the registry's entry storage. */
 final class RegistryTags<T> {
-    private final Map<TagKey<T>, RegistryTagImpl.Backed<T>> tags = new ConcurrentHashMap<>();
+    private final Map<TagKey<T>, RegistryTag<T>> tags = new ConcurrentHashMap<>();
     private final AtomicLong revision = new AtomicLong();
 
     @Nullable RegistryTag<T> get(TagKey<T> key) {
-        var tag = tags.get(key);
-        return tag != null ? tag.reference() : null;
-    }
-
-    Collection<RegistryKey<T>> entries(TagKey<T> key) {
-        var tag = tags.get(key);
-        return tag != null ? tag.entries() : List.of();
-    }
-
-    List<RegistryTag<T>> references() {
-        return tags.values().stream().map(RegistryTagImpl.Backed::reference).toList();
+        return tags.get(key);
     }
 
     RegistryTag<T> getOrCreate(TagKey<T> key) {
-        var existing = tags.get(key);
-        if (existing != null) return existing.reference();
-        var created = new RegistryTagImpl.Backed<>(key, Collections.emptyList(), revision::incrementAndGet);
-        existing = tags.putIfAbsent(key, created);
-        if (existing != null) return existing.reference();
-        revision.incrementAndGet();
-        return created.reference();
+        return tags.computeIfAbsent(key, tag -> {
+            revision.incrementAndGet();
+            return new RegistryTagImpl<>(tag, Set.of());
+        });
     }
 
     boolean remove(TagKey<T> key) {
@@ -44,8 +32,20 @@ final class RegistryTags<T> {
         return true;
     }
 
-    Collection<RegistryTagImpl.Backed<T>> values() {
-        return tags.values();
+    /** Removes an entry from every tag that lists it. */
+    void removeMember(RegistryKey<T> key) {
+        tags.replaceAll((tagKey, members) -> {
+            if (!members.contains(key)) return members;
+            final Set<RegistryKey<T>> remaining = new HashSet<>();
+            members.forEach(remaining::add);
+            remaining.remove(key);
+            return new RegistryTagImpl<>(tagKey, remaining);
+        });
+        revision.incrementAndGet();
+    }
+
+    Collection<RegistryTag<T>> values() {
+        return Collections.unmodifiableCollection(tags.values());
     }
 
     int size() {
@@ -56,20 +56,14 @@ final class RegistryTags<T> {
         return revision.get();
     }
 
-    void invalidate() {
-        revision.incrementAndGet();
-    }
-
-    void load(Collection<RegistryTagImpl.Backed<T>> source) {
-        for (var tag : source) {
-            tags.put(tag.key(), new RegistryTagImpl.Backed<>(tag.key(), tag, revision::incrementAndGet));
-        }
+    void load(Map<TagKey<T>, RegistryTag<T>> source) {
+        tags.putAll(source);
         revision.incrementAndGet();
     }
 
     RegistryTags<T> copy() {
         var copy = new RegistryTags<T>();
-        copy.load(tags.values());
+        copy.load(tags);
         return copy;
     }
 }

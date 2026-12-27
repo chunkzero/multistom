@@ -36,13 +36,14 @@ import net.minestom.server.entity.PlayerHand;
 import net.minestom.server.entity.PlayerSkin;
 import net.minestom.server.entity.RelativeFlags;
 import net.minestom.server.entity.damage.DamageType;
-import net.minestom.server.extras.mojangAuth.MojangCrypt;
 import net.minestom.server.instance.block.Block;
 import net.minestom.server.instance.block.BlockEntityType;
 import net.minestom.server.instance.block.BlockFace;
+import net.minestom.server.instance.block.SignTextSlot;
 import net.minestom.server.instance.gamerule.GameRule;
 import net.minestom.server.item.ItemStack;
 import net.minestom.server.item.Material;
+import net.minestom.server.item.component.SwingAnimation;
 import net.minestom.server.message.ChatMessageType;
 import net.minestom.server.network.debug.DebugSubscription;
 import net.minestom.server.network.debug.info.DebugHiveInfo;
@@ -68,8 +69,8 @@ import net.minestom.server.network.packet.client.login.ClientEncryptionResponseP
 import net.minestom.server.network.packet.client.login.ClientLoginAcknowledgedPacket;
 import net.minestom.server.network.packet.client.login.ClientLoginPluginResponsePacket;
 import net.minestom.server.network.packet.client.login.ClientLoginStartPacket;
+import net.minestom.server.network.packet.client.login.ClientOptionsAppliedPacket;
 import net.minestom.server.network.packet.client.play.ClientAdvancementTabPacket;
-import net.minestom.server.network.packet.client.play.ClientAnimationPacket;
 import net.minestom.server.network.packet.client.play.ClientAttackPacket;
 import net.minestom.server.network.packet.client.play.ClientChangeDifficultyPacket;
 import net.minestom.server.network.packet.client.play.ClientChangeGameModePacket;
@@ -103,6 +104,7 @@ import net.minestom.server.network.packet.client.play.ClientPlayerPositionAndRot
 import net.minestom.server.network.packet.client.play.ClientPlayerPositionPacket;
 import net.minestom.server.network.packet.client.play.ClientPlayerPositionStatusPacket;
 import net.minestom.server.network.packet.client.play.ClientPlayerRotationPacket;
+import net.minestom.server.network.packet.client.play.ClientPunchPacket;
 import net.minestom.server.network.packet.client.play.ClientQueryBlockNbtPacket;
 import net.minestom.server.network.packet.client.play.ClientQueryEntityNbtPacket;
 import net.minestom.server.network.packet.client.play.ClientRecipeBookSeenRecipePacket;
@@ -140,6 +142,7 @@ import net.minestom.server.network.packet.server.common.KeepAlivePacket;
 import net.minestom.server.network.packet.server.common.PingPacket;
 import net.minestom.server.network.packet.server.common.PingResponsePacket;
 import net.minestom.server.network.packet.server.common.PluginMessagePacket;
+import net.minestom.server.network.packet.server.common.PostEffectsPacket;
 import net.minestom.server.network.packet.server.common.ResourcePackPopPacket;
 import net.minestom.server.network.packet.server.common.ResourcePackPushPacket;
 import net.minestom.server.network.packet.server.common.ServerLinksPacket;
@@ -152,6 +155,7 @@ import net.minestom.server.network.packet.server.configuration.RegistryDataPacke
 import net.minestom.server.network.packet.server.configuration.ResetChatPacket;
 import net.minestom.server.network.packet.server.configuration.SelectKnownPacksPacket;
 import net.minestom.server.network.packet.server.configuration.UpdateEnabledFeaturesPacket;
+import net.minestom.server.network.packet.server.login.ApplyOptionsPacket;
 import net.minestom.server.network.packet.server.login.EncryptionRequestPacket;
 import net.minestom.server.network.packet.server.login.LoginDisconnectPacket;
 import net.minestom.server.network.packet.server.login.LoginPluginRequestPacket;
@@ -197,6 +201,7 @@ import net.minestom.server.network.packet.server.play.EntityAttributesPacket;
 import net.minestom.server.network.packet.server.play.EntityEffectPacket;
 import net.minestom.server.network.packet.server.play.EntityEquipmentPacket;
 import net.minestom.server.network.packet.server.play.EntityHeadLookPacket;
+import net.minestom.server.network.packet.server.play.EntityImpulsePacket;
 import net.minestom.server.network.packet.server.play.EntityMetaDataPacket;
 import net.minestom.server.network.packet.server.play.EntityPositionAndRotationPacket;
 import net.minestom.server.network.packet.server.play.EntityPositionPacket;
@@ -254,12 +259,14 @@ import net.minestom.server.network.packet.server.play.SetTimePacket;
 import net.minestom.server.network.packet.server.play.SetTitleSubTitlePacket;
 import net.minestom.server.network.packet.server.play.SetTitleTextPacket;
 import net.minestom.server.network.packet.server.play.SetTitleTimePacket;
+import net.minestom.server.network.packet.server.play.SetTransientBlockPacket;
 import net.minestom.server.network.packet.server.play.SoundEffectPacket;
 import net.minestom.server.network.packet.server.play.SpawnEntityPacket;
 import net.minestom.server.network.packet.server.play.SpawnPositionPacket;
 import net.minestom.server.network.packet.server.play.StartConfigurationPacket;
 import net.minestom.server.network.packet.server.play.StatisticsPacket;
 import net.minestom.server.network.packet.server.play.StopSoundPacket;
+import net.minestom.server.network.packet.server.play.SwingAnimationPacket;
 import net.minestom.server.network.packet.server.play.SystemChatPacket;
 import net.minestom.server.network.packet.server.play.TabCompletePacket;
 import net.minestom.server.network.packet.server.play.TeamsPacket;
@@ -286,6 +293,8 @@ import net.minestom.server.network.packet.server.play.WorldEventPacket;
 import net.minestom.server.network.packet.server.play.data.ChunkData;
 import net.minestom.server.network.packet.server.play.data.LightData;
 import net.minestom.server.network.packet.server.play.data.PlayerSpawnInfo;
+import net.minestom.server.network.packet.server.play.data.PositionPath;
+import net.minestom.server.network.packet.server.play.data.VecDelta;
 import net.minestom.server.network.packet.server.play.data.WorldPos;
 import net.minestom.server.network.packet.server.status.ResponsePacket;
 import net.minestom.server.network.player.ClientSettings;
@@ -313,6 +322,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import java.security.GeneralSecurityException;
+import java.security.KeyPairGenerator;
 import java.time.Instant;
 import java.util.BitSet;
 import java.util.Collection;
@@ -344,6 +355,10 @@ public class PacketWriteReadRegistriesTest {
     private static final String OG = "TheMode911";
     private static final Component COMPONENT = Component.text("Hey");
     private static final Vec VEC = new Vec(5, 5, 5);
+    private static final VecDelta VEC_DELTA = new VecDelta.Linear((short) 0, (short) 0, (short) 0);
+    private static final VecDelta STEPPED_VEC_DELTA = new VecDelta.Stepped(List.of(
+            new VecDelta.Step(0, (short) 1, (short) 2, (short) 3),
+            new VecDelta.Step(2, (short) -1, (short) -2, (short) -3)), true);
     private static final Vec BLOCK_VEC = new Vec(5, 5, 5);
 
     @SafeVarargs
@@ -376,19 +391,23 @@ public class PacketWriteReadRegistriesTest {
                 new LoginDisconnectPacket(COMPONENT.appendNewline().appendSpace().append(Component.text("Disconnected!", NamedTextColor.RED)))
         );
         addServerPackets(
-                new EncryptionRequestPacket("abvcr3ujt324joi32aaa", new byte[124], new byte[65], true), // max test
-                new EncryptionRequestPacket("server", new byte[64], new byte[235], false),
-                new EncryptionRequestPacket("", new byte[54], new byte[23], true) // default
+                new EncryptionRequestPacket(Long.MAX_VALUE, "abvcr3ujt324joi32aaa", new byte[128], true), // max test
+                new EncryptionRequestPacket(-5L, "server", new byte[44], false),
+                new EncryptionRequestPacket(0L, "", new byte[44], true) // default
         );
         addServerPackets(
-                new LoginSuccessPacket(new GameProfile(UUID.randomUUID(), OG), UUID.randomUUID()),
-                new LoginSuccessPacket(new GameProfile(UUID.randomUUID(), "APlrWith_LongNam"), UUID.randomUUID()),
+                new LoginSuccessPacket(new GameProfile(UUID.randomUUID(), OG), UUID.randomUUID(), (byte) 0),
+                new LoginSuccessPacket(new GameProfile(UUID.randomUUID(), "APlrWith_LongNam"), UUID.randomUUID(), ApplyOptionsPacket.OPTION_COMPRESSION),
                 new LoginSuccessPacket(new GameProfile(new UUID(0, 0), "8", List.of(
                         new GameProfile.Property("textures", "randomtexturethatprobablyshouldbevalidated"),
                         new GameProfile.Property("signature", "supersigned")
-                )), UUID.randomUUID())
+                )), UUID.randomUUID(), (byte) 0)
         );
         addServerPackets(new SetCompressionPacket(256), new SetCompressionPacket(0), new SetCompressionPacket(1024));
+        addServerPackets(
+                new ApplyOptionsPacket(ApplyOptionsPacket.OPTION_ENCRYPTION),
+                new ApplyOptionsPacket((byte) (ApplyOptionsPacket.OPTION_ENCRYPTION | ApplyOptionsPacket.OPTION_COMPRESSION))
+        );
         addServerPackets(
                 new LoginPluginRequestPacket(5, "id", new byte[16]),
                 new LoginPluginRequestPacket(0, "", new byte[]{1, 2, 23, 123}),
@@ -433,9 +452,10 @@ public class PacketWriteReadRegistriesTest {
                 new RegistryDataPacket.Entry("some_value5", CompoundBinaryTag.builder().putBoolean("", false).build())
         )));
         addServerPackets(new ResourcePackPushPacket(new UUID(Long.MAX_VALUE, 0), "test", "test", false, Component.text("hello").append(COMPONENT)));
+        addServerPackets(new PostEffectsPacket(List.of()), new PostEffectsPacket(List.of(Key.key("minestom:blur"), Key.key("minecraft:invert"))));
         addServerPackets(new ResourcePackPopPacket(new UUID(Long.MAX_VALUE, 0)), new ResourcePackPopPacket(new UUID(0, Long.MAX_VALUE)));
         addServerPackets(new CookieStorePacket("somepacket", new byte[]{1, 2, 23, 123}), new CookieStorePacket("somepacket", new byte[5120]));
-        addServerPackets(new TransferPacket("test", 20000), new TransferPacket("0", 25565));
+        addServerPackets(new TransferPacket("test", 20000), new TransferPacket("0", 25565, Map.of("_id", "lobby", "key", "")));
         addServerPackets(new UpdateEnabledFeaturesPacket(List.of("unvalidated", "very")));
         addServerPackets(new TagsPacket(List.of(new TagsPacket.Registry("test", List.of(new TagsPacket.Tag("#cool", new int[]{1, 2, 23, 123}))))), new TagsPacket(List.of()));
         addServerPackets(new SelectKnownPacksPacket(List.of(new SelectKnownPacksPacket.Entry("test", "id", "randomversion"))));
@@ -458,6 +478,7 @@ public class PacketWriteReadRegistriesTest {
         addServerPackets(new CodeOfConductPacket("You need to be a nice person, i think?"));
         // Play
         addServerPackets(new AcknowledgeBlockChangePacket(0));
+        addServerPackets(new SetTransientBlockPacket(BLOCK_VEC, Block.SAND));
         addServerPackets(new ActionBarPacket(COMPONENT));
         addServerPackets(new AttachEntityPacket(5, 10));
         addServerPackets(new BlockActionPacket(BLOCK_VEC, (byte) 5, (byte) 5, 5));
@@ -506,13 +527,17 @@ public class PacketWriteReadRegistriesTest {
         addServerPackets(new WorldEventPacket(5, BLOCK_VEC, 5, false));
         addServerPackets(new EndCombatEventPacket(5));
         addServerPackets(new EnterCombatEventPacket());
-        addServerPackets(new EntityAnimationPacket(5, EntityAnimationPacket.Animation.TAKE_DAMAGE));
+        addServerPackets(new EntityAnimationPacket(5, EntityAnimationPacket.Animation.CRITICAL_EFFECT));
+        addServerPackets(new SwingAnimationPacket(5, PlayerHand.MAIN, SwingAnimation.DEFAULT),
+                new SwingAnimationPacket(7, PlayerHand.OFF, new SwingAnimation(SwingAnimation.Type.STAB, 3)));
         addServerPackets(new EntityEquipmentPacket(6, Map.of(EquipmentSlot.MAIN_HAND, ItemStack.of(Material.DIAMOND_SWORD))));
         addServerPackets(new EntityHeadLookPacket(5, 90f));
         addServerPackets(new EntityMetaDataPacket(5, Map.of()));
         addServerPackets(new EntityMetaDataPacket(5, Map.of(1, Metadata.VarInt(5))));
-        addServerPackets(new EntityPositionAndRotationPacket(5, (short) 0, (short) 0, (short) 0, 45f, 45f, false));
-        addServerPackets(new EntityPositionPacket(5, (short) 0, (short) 0, (short) 0, true));
+        addServerPackets(new EntityPositionAndRotationPacket(5, VEC_DELTA, 45f, 45f, false),
+                new EntityPositionAndRotationPacket(5, STEPPED_VEC_DELTA, 45f, 45f, true));
+        addServerPackets(new EntityPositionPacket(5, VEC_DELTA, true),
+                new EntityPositionPacket(5, STEPPED_VEC_DELTA, false));
         addServerPackets(new EntityAttributesPacket(5, List.of()));
         addServerPackets(new EntityRotationPacket(5, 45f, 45f, false));
 
@@ -580,14 +605,16 @@ public class PacketWriteReadRegistriesTest {
         addServerPackets(new EntityStatusPacket(5, (byte) 2));
         addServerPackets(new EntityTeleportPacket(5, new Pos(0, 64, 0, 0, 0), Vec.ZERO, RelativeFlags.NONE, false));
         addServerPackets(new EntityVelocityPacket(5, Vec.ONE));
-        addServerPackets(new ExplosionPacket(VEC, 4.0f, 3, null, Particle.FLAME, SoundEvent.ENTITY_GENERIC_EXPLODE, WeightedList.of()));
+        addServerPackets(new EntityImpulsePacket(5, Vec.ONE));
+        addServerPackets(new ExplosionPacket(VEC, 4.0f, 3, Particle.FLAME, SoundEvent.ENTITY_GENERIC_EXPLODE, WeightedList.of()),
+                new ExplosionPacket(VEC, 4.0f, 3, null, null, WeightedList.of()));
         addServerPackets(new FacePlayerPacket(FacePlayerPacket.FacePosition.EYES, VEC, 0, null), new FacePlayerPacket(FacePlayerPacket.FacePosition.FEET, VEC, 10, FacePlayerPacket.FacePosition.EYES));
         addServerPackets(new HeldItemChangePacket((byte) 0));
         addServerPackets(new HitAnimationPacket(5, 90f));
         addServerPackets(new InitializeWorldBorderPacket(0.0, 0.0, 10.0, 5.0, 0L, 29999984, 5, 15));
         addServerPackets(new JoinGamePacket(
                 5, false, List.of("minecraft:overworld"), 0, 10, 10, false, true, false,
-                new PlayerSpawnInfo(0, "minecraft:overworld", 0L, GameMode.CREATIVE, GameMode.SURVIVAL, false, false, null, 0, 0),
+                new PlayerSpawnInfo(0, "minecraft:overworld", GameMode.CREATIVE, GameMode.SURVIVAL, false, null, 0, 0),
                 false, true));
         addServerPackets(new MapDataPacket(5, (byte) 1, true, true, List.of(), null));
         addServerPackets(new MultiBlockChangePacket(0, 0, 0, new long[0]));
@@ -595,15 +622,18 @@ public class PacketWriteReadRegistriesTest {
         addServerPackets(new OpenBookPacket(PlayerHand.MAIN));
         addServerPackets(new OpenHorseWindowPacket((byte) 5, 5, 5));
         addServerPackets(new OpenWindowPacket(5, 5, COMPONENT));
-        addServerPackets(new OpenSignEditorPacket(BLOCK_VEC, true), new OpenSignEditorPacket(Vec.ONE, false), new OpenSignEditorPacket(Vec.ZERO, true));
+        addServerPackets(new OpenSignEditorPacket(BLOCK_VEC, SignTextSlot.FRONT), new OpenSignEditorPacket(Vec.ONE, SignTextSlot.BACK), new OpenSignEditorPacket(Vec.ZERO, SignTextSlot.FRONT));
         addServerPackets(new ParticlePacket(Particle.FLAME, VEC, Vec.ZERO, 0.1f, 10));
+        addServerPackets(new ParticlePacket(Particle.FLAME, true, true, 1, 2, 3,
+                0.5f, 0.25f, 0.125f, 0.1f, 0.2f, 0.3f,
+                300, ParticlePacket.Randomization.ALTERNATIVE));
         addServerPackets(new PlayerAbilitiesPacket((byte) 0x0F, 0.05f, 0.1f));
         addServerPackets(new PlayerListHeaderAndFooterPacket(COMPONENT, COMPONENT));
         addServerPackets(new PlayerPositionAndLookPacket(5, VEC, Vec.ZERO, 0f, 0f, 0));
         addServerPackets(new PlayerRotationPacket(45f, false, 90f, false));
         addServerPackets(new ProjectilePowerPacket(5, 1.0));
         addServerPackets(new RespawnPacket(
-                new PlayerSpawnInfo(0, "overworld", 0L, GameMode.CREATIVE, GameMode.SURVIVAL, false, false, null, 5, 63),
+                new PlayerSpawnInfo(0, "overworld", GameMode.CREATIVE, GameMode.SURVIVAL, false, null, 5, 63),
                 (byte) RespawnPacket.COPY_METADATA)
         );
         addServerPackets(
@@ -678,12 +708,13 @@ public class PacketWriteReadRegistriesTest {
         addServerPackets(new BundlePacket());
         addServerPackets(new DebugBlockValuePacket(Vec.ONE, new DebugSubscription.Update<>(DebugSubscription.BEE_HIVES, new DebugHiveInfo(Block.BEEHIVE, 1, 0, true))));
         addServerPackets(new DebugChunkValuePacket(1, -2, new DebugSubscription.Update<>(DebugSubscription.POIS, new DebugPoiInfo(BLOCK_VEC, DebugPoiInfo.Type.BUTCHER, 1))));
-        addServerPackets(new DebugEntityValuePacket(0, new DebugSubscription.Update<>(DebugSubscription.ENTITY_PATHS, new DebugPathInfo(new DebugPathInfo.Path(true, 0, BLOCK_VEC, List.of(), new DebugPathInfo.Data(Set.of(), List.of(), List.of())), 1))));
+        addServerPackets(new DebugEntityValuePacket(0, new DebugSubscription.Update<>(DebugSubscription.ENTITY_PATHS, new DebugPathInfo(new DebugPathInfo.Path(true, 0, BLOCK_VEC, List.of(), new DebugPathInfo.Data(Set.of(), List.of(), List.of())), 1, 20))));
         addServerPackets(new DebugEventPacket(new DebugSubscription.Event<>(DebugSubscription.NEIGHBOR_UPDATES, Vec.ZERO)));
         addServerPackets(new DebugSamplePacket(new long[0], DebugSamplePacket.Type.TICK_TIME)); // Legacy debug wrapper, maybe it will change.
         addServerPackets(new DeleteChatPacket(new MessageSignature(new byte[256])), new DeleteChatPacket(new MessageSignature.Packed(5, null)));
         addServerPackets(new DisguisedChatPacket(Component.text("Hey"), 0, Component.text("Message"), null));
-        addServerPackets(new EntityPositionSyncPacket(1, VEC, VEC, 1f, 1f, false));
+        addServerPackets(new EntityPositionSyncPacket(1, new PositionPath.Linear(VEC), 1f, 1f, 2f, false),
+                new EntityPositionSyncPacket(1, new PositionPath.Stepped(List.of(new PositionPath.Step(VEC, 1), new PositionPath.Step(Vec.ONE, 3)), true), 1f, 1f, 2f, true));
         addServerPackets(new GameTestHighlightPosPacket(BLOCK_VEC, BLOCK_VEC));
         addServerPackets(new UpdateLightPacket(0, 0, new LightData(new BitSet(), new BitSet(), new BitSet(), new BitSet(), List.of(), List.of())));
         addServerPackets(new MoveMinecartPacket(1, List.of(new MoveMinecartPacket.LerpStep(VEC, Vec.ZERO, 90f, -45f, 1f))));
@@ -701,7 +732,7 @@ public class PacketWriteReadRegistriesTest {
     }
 
     @BeforeAll
-    public static void setupClient(Registries registries) {
+    public static void setupClient(Registries registries) throws GeneralSecurityException {
         // Handshake
         addClientPackets(
                 new ClientHandshakePacket(755, "localhost", 25565, ClientHandshakePacket.Intent.LOGIN),
@@ -733,10 +764,11 @@ public class PacketWriteReadRegistriesTest {
                 new ClientLoginStartPacket(OG, new UUID(0, 0))
         );
         addClientPackets(
-                new ClientEncryptionResponsePacket(new byte[123], new byte[123]),
-                new ClientEncryptionResponsePacket(new byte[0], new byte[0]),
-                new ClientEncryptionResponsePacket(new byte[]{1, 21, 3, 0x04}, new byte[]{1, 2, 74, 4})
+                new ClientEncryptionResponsePacket(new byte[128], new byte[32]),
+                new ClientEncryptionResponsePacket(new byte[0], new byte[32]),
+                new ClientEncryptionResponsePacket(new byte[]{1, 21, 3, 0x04}, new byte[32])
         );
+        addClientPackets(new ClientOptionsAppliedPacket());
         addClientPackets(
                 new ClientLoginPluginResponsePacket(1, new byte[]{1, 2, 3, 4}),
                 new ClientLoginPluginResponsePacket(0, new byte[0]),
@@ -812,7 +844,7 @@ public class PacketWriteReadRegistriesTest {
         addClientPackets(new ClientAcceptCodeOfConductPacket());
 
         // Play
-        addClientPackets(new ClientTeleportConfirmPacket(325626), new ClientTeleportConfirmPacket(Integer.MAX_VALUE), new ClientTeleportConfirmPacket(Integer.MIN_VALUE));
+        addClientPackets(new ClientTeleportConfirmPacket(325626, new Pos(5, 5, 5, 45f, 90f)), new ClientTeleportConfirmPacket(Integer.MAX_VALUE, Pos.ZERO), new ClientTeleportConfirmPacket(Integer.MIN_VALUE, new Pos(1, 1, 1, -45f, -90f)));
         addClientPackets(new ClientQueryBlockNbtPacket(1325, BLOCK_VEC), new ClientQueryBlockNbtPacket(-15, Vec.ONE));
         addClientPackets(new ClientSelectBundleItemPacket(32, 65), new ClientSelectBundleItemPacket(Integer.MAX_VALUE, Integer.MAX_VALUE));
         addClientPackets(new ClientChangeDifficultyPacket(Difficulty.EASY), new ClientChangeDifficultyPacket(Difficulty.HARD), new ClientChangeDifficultyPacket(Difficulty.PEACEFUL));
@@ -823,7 +855,7 @@ public class PacketWriteReadRegistriesTest {
         addClientPackets(new ClientSignedCommandChatPacket("helloworld", Long.MAX_VALUE, 0L, new ArgumentSignatures(List.of(new ArgumentSignatures.Entry("hey", new MessageSignature(new byte[256])))), new LastSeenMessages.Update(100, new BitSet(20)), (byte) 0));
         addClientPackets(new ClientChatMessagePacket("My name is bob", Long.MAX_VALUE, 0L, new MessageSignature(new byte[256]), 100, new BitSet(), (byte) 100), new ClientChatMessagePacket("hello", 0L, 0L, null, 0, new BitSet(), (byte) 42));
         //TODO (signed) use a key for tests
-        addClientPackets(new ClientChatSessionUpdatePacket(new ChatSession(UUID.randomUUID(), new PlayerPublicKey(Instant.EPOCH, Objects.requireNonNull(MojangCrypt.generateKeyPair()).getPublic(), new byte[4096]))));
+        addClientPackets(new ClientChatSessionUpdatePacket(new ChatSession(UUID.randomUUID(), new PlayerPublicKey(Instant.EPOCH, KeyPairGenerator.getInstance("RSA").generateKeyPair().getPublic(), new byte[4096]))));
         addClientPackets(new ClientChunkBatchReceivedPacket(0.5f));
         addClientPackets(new ClientStatusPacket(ClientStatusPacket.Action.PERFORM_RESPAWN), new ClientStatusPacket(ClientStatusPacket.Action.REQUEST_STATS));
         addClientPackets(new ClientTickEndPacket());
@@ -858,7 +890,7 @@ public class PacketWriteReadRegistriesTest {
         addClientPackets(new ClientPickItemFromEntityPacket(124, true), new ClientPickItemFromEntityPacket(124, false), new ClientPickItemFromEntityPacket(Integer.MAX_VALUE, true), new ClientPickItemFromEntityPacket(Integer.MIN_VALUE, false));
         addClientPackets(new ClientPlaceRecipePacket((byte) 10, 10, true), new ClientPlaceRecipePacket((byte) 51, 14, false));
         addClientPackets(new ClientPlayerAbilitiesPacket((byte) 0x02));
-        addClientPackets(new ClientPlayerActionPacket(ClientPlayerActionPacket.Status.STARTED_DIGGING, Vec.ZERO, BlockFace.BOTTOM, Integer.MAX_VALUE), new ClientPlayerActionPacket(ClientPlayerActionPacket.Status.DROP_ITEM_STACK, Vec.ONE, BlockFace.TOP, Integer.MIN_VALUE));
+        addClientPackets(new ClientPlayerActionPacket(ClientPlayerActionPacket.Status.STARTED_DIGGING, Vec.ZERO, BlockFace.BOTTOM, Integer.MAX_VALUE), new ClientPlayerActionPacket(ClientPlayerActionPacket.Status.DROP_ITEM_STACK, Vec.ONE, BlockFace.TOP, Integer.MIN_VALUE), new ClientPlayerActionPacket(ClientPlayerActionPacket.Status.CHANGED_DIGGING_DIRECTION, Vec.ZERO, BlockFace.EAST, 3));
         addClientPackets(new ClientEntityActionPacket(10, ClientEntityActionPacket.Action.LEAVE_BED, 0), new ClientEntityActionPacket(15, ClientEntityActionPacket.Action.START_SPRINTING, 0), new ClientEntityActionPacket(321, ClientEntityActionPacket.Action.START_FLYING_ELYTRA, 0));
         addClientPackets(new ClientInputPacket(true, false, true, false, false, false, true), new ClientInputPacket(false, true, true, false, false, false, true));
         addClientPackets(new ClientPlayerLoadedPacket());
@@ -879,8 +911,8 @@ public class PacketWriteReadRegistriesTest {
         addClientPackets(new ClientCreativeInventoryActionPacket((short) 36, ItemStack.of(Material.DIAMOND_SWORD)), new ClientCreativeInventoryActionPacket((short) -1, ItemStack.AIR));
         addClientPackets(new ClientUpdateJigsawBlockPacket(Vec.ONE, "minecraft:village/plains/houses", "minecraft:village/plains/terminators", "minecraft:village/plains/town_centers", "minecraft:air", "rollable", 5, 10));
         addClientPackets(new ClientUpdateStructureBlockPacket(Vec.ZERO, ClientUpdateStructureBlockPacket.Action.UPDATE_DATA, ClientUpdateStructureBlockPacket.Mode.SAVE, "mystructure", Vec.ZERO, new Vec(10, 10, 10), ClientUpdateStructureBlockPacket.Mirror.NONE, Rotation.NONE, "", 1.0f, 0L, (byte) 0), new ClientUpdateStructureBlockPacket(Vec.ONE, ClientUpdateStructureBlockPacket.Action.SAVE, ClientUpdateStructureBlockPacket.Mode.LOAD, "test", new Vec(5, 5, 5), new Vec(20, 20, 20), ClientUpdateStructureBlockPacket.Mirror.LEFT_RIGHT, Rotation.CLOCKWISE, "metadata", 0.5f, 12345L, ClientUpdateStructureBlockPacket.SHOW_BOUNDING_BOX));
-        addClientPackets(new ClientUpdateSignPacket(Vec.ZERO, true, List.of("Line 1", "Line 2", "Line 3", "Line 4")), new ClientUpdateSignPacket(Vec.ONE, false, List.of("", "", "", "")));
-        addClientPackets(new ClientAnimationPacket(PlayerHand.MAIN), new ClientAnimationPacket(PlayerHand.OFF));
+        addClientPackets(new ClientUpdateSignPacket(Vec.ZERO, List.of("Line 1", "Line 2", "Line 3", "Line 4"), SignTextSlot.FRONT), new ClientUpdateSignPacket(Vec.ONE, List.of("", "", "", ""), SignTextSlot.BACK));
+        addClientPackets(new ClientPunchPacket());
         addClientPackets(new ClientRecipeBookSeenRecipePacket(0), new ClientRecipeBookSeenRecipePacket(100), new ClientRecipeBookSeenRecipePacket(Integer.MAX_VALUE));
         addClientPackets(new ClientSetTestBlockPacket(Vec.ZERO, ClientSetTestBlockPacket.TestBlockMode.START, "test started"), new ClientSetTestBlockPacket(Vec.ONE, ClientSetTestBlockPacket.TestBlockMode.FAIL, "test failed"), new ClientSetTestBlockPacket(Vec.ZERO, ClientSetTestBlockPacket.TestBlockMode.ACCEPT, ""));
         addClientPackets(new ClientTestInstanceBlockActionPacket(Vec.ZERO, ClientTestInstanceBlockActionPacket.Action.INIT, new ClientTestInstanceBlockActionPacket.Data("mytest", new Vec(10, 10, 10), 0, false, ClientTestInstanceBlockActionPacket.Status.CLEARED, null)), new ClientTestInstanceBlockActionPacket(Vec.ONE, ClientTestInstanceBlockActionPacket.Action.RUN, new ClientTestInstanceBlockActionPacket.Data(null, new Vec(5, 5, 5), 1, true, ClientTestInstanceBlockActionPacket.Status.RUNNING, Component.text("Error!"))));

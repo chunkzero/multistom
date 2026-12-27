@@ -10,6 +10,7 @@ import net.minestom.server.command.builder.condition.CommandCondition;
 import net.minestom.server.command.builder.exception.ArgumentSyntaxException;
 import net.minestom.server.command.builder.suggestion.Suggestion;
 import net.minestom.server.command.builder.suggestion.SuggestionCallback;
+import net.minestom.server.utils.StringUtils;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.Nullable;
 
@@ -85,11 +86,9 @@ final class CommandParserImpl implements CommandParser {
             };
         }
 
-        void suggestion(Node node) {
-            var callback = node.argument().getSuggestionCallback();
-            if (callback == null) return;
-            suggestionCallback = callback;
-            suggestionCondition = callbackCondition(node);
+        void suggestion(@Nullable Node node) {
+            suggestionCallback = node == null ? null : node.argument().getSuggestionCallback();
+            suggestionCondition = suggestionCallback == null ? null : callbackCondition(node);
         }
 
         CommandExecutor mergedGlobalExecutors() {
@@ -239,8 +238,8 @@ final class CommandParserImpl implements CommandParser {
         int start = reader.cursor();
 
         if (reader.hasRemaining()) {
-            chain.suggestion(node);
             SuggestionCallback suggestionCallback = argument.getSuggestionCallback();
+            if (suggestionCallback != null) chain.suggestion(node);
             ArgumentResult<?> result = parseArgument(sender, chain.context, argument, reader);
             @SuppressWarnings("unchecked")
             NodeResult nodeResult = new NodeResult(node, chain, (ArgumentResult<Object>) result, suggestionCallback);
@@ -252,7 +251,17 @@ final class CommandParserImpl implements CommandParser {
                     reader.cursor(start);
                     return nodeResult;
                 }
+                if (!argument.useRemaining() && reader.atTrailingSpace()) {
+                    // the input ends with a space, so suggest for the first child being typed that has suggestions
+                    chain.suggestion(node.next().stream()
+                            .filter(child -> child.argument().getSuggestionCallback() != null)
+                            .findFirst().orElse(null));
+                }
             }
+        } else if (reader.atTrailingSpace()) {
+            // the input ends with a space, so this is the argument being typed and it has no value yet
+            return new NodeResult(node, chain,
+                    new ArgumentResult.SyntaxError<>("Not enough arguments", "", -1), argument.getSuggestionCallback());
         } else {
             // Nothing left, yet we're still being asked to parse? There must be defaults then
             var defaultSupplier = node.argument().getDefaultValue();
@@ -273,7 +282,6 @@ final class CommandParserImpl implements CommandParser {
         }
         // Successfully matched this node's argument
         start = reader.cursor();
-        if (!reader.hasRemaining()) start--; // This is needed otherwise the reader throws an AssertionError
 
         NodeResult error = null;
         for (Node child : node.next()) {
@@ -347,10 +355,7 @@ final class CommandParserImpl implements CommandParser {
                     new ArgumentResult.SyntaxError<>("Command has trailing data", "", -1),
                     suggestionCallback
             );
-            if (error == null) {
-                chain.suggestionCallback = suggestionCallback;
-                chain.suggestionCondition = suggestionCallback == null ? null : chain.callbackCondition(returnNode);
-            }
+            if (error == null) chain.suggestion(returnNode);
             // prevent duplicates from being added (Fixes CommandParseTest#singleCommandWithMultipleSyntax() failure)
             if (chain.getArgs().stream().noneMatch(arg -> arg.getId().equals(argument.getId()))) {
                 chain.append(nodeResult);
@@ -545,14 +550,21 @@ final class CommandParserImpl implements CommandParser {
 
     static final class CommandStringReader {
         private final String input;
+        private final boolean trailingSpace;
         private int cursor = 0;
 
         CommandStringReader(String input) {
             this.input = input;
+            this.trailingSpace = input.endsWith(StringUtils.SPACE);
         }
 
         boolean hasRemaining() {
             return cursor < input.length();
+        }
+
+        // true when the input ends with a space and nothing was read after it
+        boolean atTrailingSpace() {
+            return trailingSpace && cursor == input.length();
         }
 
         String readWord() {
@@ -561,7 +573,7 @@ final class CommandParserImpl implements CommandParser {
 
             final int i = input.indexOf(' ', cursor);
             if (i == -1) {
-                this.cursor = input.length() + 1;
+                this.cursor = input.length();
                 return input.substring(cursor);
             }
             final String read = input.substring(cursor, i);
@@ -574,6 +586,24 @@ final class CommandParserImpl implements CommandParser {
             final String result = input.substring(cursor);
             this.cursor = input.length();
             return result;
+        }
+
+        String peekRemaining() {
+            return input.substring(cursor);
+        }
+
+        /**
+         * Reads the next {@code length} characters and the space after them, like {@link #readWord()}.
+         *
+         * @return the read characters, or null if they are not followed by a space or the end of the input
+         */
+        @Nullable String read(int length) {
+            final String input = this.input;
+            final int end = cursor + length;
+            if (end < input.length() && input.charAt(end) != ' ') return null;
+            final String read = input.substring(cursor, end);
+            this.cursor = Math.min(end + 1, input.length());
+            return read;
         }
 
         int cursor() {
@@ -600,6 +630,14 @@ final class CommandParserImpl implements CommandParser {
             if (argument.useRemaining()) {
                 final String remaining = reader.readRemaining();
                 return new ArgumentResult.Success<>(argument.parse(sender, context, remaining), remaining);
+            }
+            // Argument that knows where its input ends
+            final int length = argument.inputLength(reader.peekRemaining());
+            if (length != -1) {
+                final String input = reader.read(length);
+                if (input == null)
+                    return new ArgumentResult.IncompatibleType<>(new ArgumentSyntaxException("Incomplete argument", "", -1));
+                return new ArgumentResult.Success<>(argument.parse(sender, context, input), input);
             }
         } catch (ArgumentSyntaxException e) {
             return new ArgumentResult.IncompatibleType<>(e);

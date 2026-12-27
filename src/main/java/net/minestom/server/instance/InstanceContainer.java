@@ -293,7 +293,7 @@ public class InstanceContainer extends Instance {
                     new BlockHandler.PlayerDestroy(block, resultBlock, this, blockPosition, player), doBlockUpdates, 0);
             // Send the block break effect packet
             PacketSendingUtils.sendGroupedPacket(chunk.getViewers(),
-                    new WorldEventPacket(WorldEvent.PARTICLES_DESTROY_BLOCK.id(), blockPosition, block.stateId(), false),
+                    new WorldEventPacket(WorldEvent.PARTICLES_AND_SOUND_DESTROY_BLOCK.id(), blockPosition, block.stateId(), false),
                     // Prevent the block breaker to play the particles and sound two times
                     (viewer) -> !viewer.equals(player));
         }
@@ -328,8 +328,13 @@ public class InstanceContainer extends Instance {
         final int chunkZ = chunk.getChunkZ();
         chunk.sendPacketToViewers(new UnloadChunkPacket(chunkX, chunkZ));
         process().eventHandler().call(new InstanceChunkUnloadEvent(this, chunk));
-        // Remove all entities in chunk
+        // Remove all entities in the chunk (in this instance and in all connected SharedInstances)
         getEntityTracker().chunkEntities(chunkX, chunkZ, EntityTracker.Target.ENTITIES).forEach(Entity::remove);
+        for (SharedInstance shared : getSharedInstances()) {
+            shared.getEntityTracker()
+                    .chunkEntities(chunkX, chunkZ, EntityTracker.Target.ENTITIES)
+                    .forEach(Entity::remove);
+        }
         // Clear cache
         this.chunks.remove(CoordConversion.chunkIndex(chunkX, chunkZ));
         chunk.unload();

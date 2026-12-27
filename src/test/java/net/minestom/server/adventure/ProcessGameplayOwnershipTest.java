@@ -188,8 +188,8 @@ class ProcessGameplayOwnershipTest {
             otherVisible.setCondition(visible.getCondition());
             a.process().commandManager().register(visible, otherVisible);
             b.process().commandManager().register(visible, otherVisible);
-            assertFalse(a.process().commandManager().createDeclareCommandsPacket(first).nodes().stream().anyMatch(node -> "visible".equals(node.name)));
-            assertTrue(b.process().commandManager().createDeclareCommandsPacket(second).nodes().stream().anyMatch(node -> "visible".equals(node.name)));
+            assertFalse(a.process().commandManager().createDeclareCommandsPacket(first).nodes().stream().anyMatch(node -> "visible".equals(node.name())));
+            assertTrue(b.process().commandManager().createDeclareCommandsPacket(second).nodes().stream().anyMatch(node -> "visible".equals(node.name())));
             var finder = new EntityFinder(a.process()).setTargetSelector(EntityFinder.TargetSelector.ALL_PLAYERS);
             assertEquals(List.of(first), finder.find(a.process().commandManager().getConsoleSender()));
             assertEquals(List.of(first), finder.find(first));

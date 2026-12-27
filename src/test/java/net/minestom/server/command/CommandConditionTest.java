@@ -5,6 +5,8 @@ import net.minestom.server.ServerProcess;
 import net.minestom.server.command.builder.Command;
 import net.minestom.server.command.builder.CommandContext;
 import net.minestom.server.command.builder.CommandDispatcher;
+import net.minestom.server.command.builder.suggestion.Suggestion;
+import net.minestom.server.command.builder.suggestion.SuggestionEntry;
 import net.minestom.server.tag.TagHandler;
 import org.junit.jupiter.api.AutoClose;
 import org.junit.jupiter.api.Test;
@@ -14,6 +16,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import static net.minestom.server.command.builder.arguments.ArgumentType.Integer;
 import static net.minestom.server.command.builder.arguments.ArgumentType.Literal;
+import static net.minestom.server.command.builder.arguments.ArgumentType.Word;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -473,6 +476,49 @@ public class CommandConditionTest {
 
         assertFalse(graph1.compare(graph2, Graph.Comparator.TREE),
                 "Graphs with different conditions should not be equal");
+    }
+
+    @Test
+    public void suggestionHiddenByCommandCondition() {
+        var adminSender = new Sender();
+        var normalSender = new Sender();
+
+        var command = new Command("admin");
+        command.setCondition((sender, context) -> {
+            assertEquals(CommandContext.Purpose.SUGGESTION, context.purpose());
+            return sender == adminSender;
+        });
+        command.addSyntax((_, _) -> {}, Word("target").setSuggestionCallback(
+                (_, _, suggestion) -> suggestion.addEntry(new SuggestionEntry("target"))));
+        var graph = Graph.merge(Graph.fromCommand(command));
+
+        assertNotNull(suggestion(graph, adminSender, "admin "));
+        assertNull(suggestion(graph, normalSender, "admin "));
+        assertNull(suggestion(graph, normalSender, "admin ta"));
+    }
+
+    @Test
+    public void suggestionHiddenBySyntaxCondition() {
+        var adminSender = new Sender();
+        var normalSender = new Sender();
+
+        var command = new Command("test");
+        command.addConditionalSyntax((sender, _) -> sender == adminSender, (_, _) -> {});
+        command.addConditionalSyntax((sender, _) -> sender == adminSender, (_, _) -> {},
+                Literal("secret"), Word("key").setSuggestionCallback(
+                        (_, _, suggestion) -> suggestion.addEntry(new SuggestionEntry("key"))));
+        command.addSyntax((_, _) -> {}, Literal("public"), Word("value").setSuggestionCallback(
+                (_, _, suggestion) -> suggestion.addEntry(new SuggestionEntry("value"))));
+        var graph = Graph.merge(Graph.fromCommand(command));
+
+        assertNotNull(suggestion(graph, adminSender, "test secret "));
+        assertNull(suggestion(graph, normalSender, "test secret "));
+        assertNull(suggestion(graph, normalSender, "test secret k"));
+        assertNotNull(suggestion(graph, normalSender, "test public "));
+    }
+
+    private static Suggestion suggestion(Graph graph, CommandSender sender, String input) {
+        return CommandParser.parser().parse(process.commandManager(), sender, graph, input).suggestion(sender);
     }
 
     private static final class Sender implements CommandSender {

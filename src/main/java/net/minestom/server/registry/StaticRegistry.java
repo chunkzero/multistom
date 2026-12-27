@@ -30,7 +30,7 @@ final class StaticRegistry<T extends StaticProtocolObject<T>> implements Registr
             Key key,
             Map<Key, T> namespaces,
             ObjectArray<T> ids,
-            Map<TagKey<T>, RegistryTagImpl.Backed<T>> tags
+            Map<TagKey<T>, RegistryTag<T>> tags
     ) {
         this.key = key;
         this.keyToValue = Map.copyOf(namespaces);
@@ -40,7 +40,7 @@ final class StaticRegistry<T extends StaticProtocolObject<T>> implements Registr
         this.valueToKey = Map.copyOf(valueToKey);
         this.idToValue = ids.toList();
         this.tags = new RegistryTags<>();
-        this.tags.load(tags.values());
+        this.tags.load(tags);
     }
 
     private StaticRegistry(StaticRegistry<T> source) {
@@ -130,30 +130,23 @@ final class StaticRegistry<T extends StaticProtocolObject<T>> implements Registr
     }
 
     @Override
-    public Collection<RegistryKey<T>> tagValues(TagKey<T> key) {
-        return tags.entries(key);
-    }
-
-    @Override
     public boolean removeTag(TagKey<T> key) {
         return this.tags.remove(key);
     }
 
     @Override
-    public List<RegistryTag<T>> tags() {
-        return tags.references();
+    public Collection<RegistryTag<T>> tags() {
+        return tags.values();
     }
 
     @Override
     public TagsPacket.Registry tagRegistry() {
         final List<TagsPacket.Tag> tagList = new ArrayList<>(tags.size());
-        for (final RegistryTagImpl.Backed<T> tag : tags.values()) {
+        for (RegistryTag<T> tag : tags.values()) {
             final int[] entries = new int[tag.size()];
             int i = 0;
-            for (var staticEntry : tag) {
-                entries[i++] = staticEntry instanceof StaticProtocolObject<T> po
-                        ? po.id() : getId(staticEntry);
-            }
+            for (RegistryKey<T> member : tag)
+                entries[i++] = getId(member);
             tagList.add(new TagsPacket.Tag(tag.key().key().asString(), entries));
         }
         return new TagsPacket.Registry(key().asString(), tagList);

@@ -60,8 +60,8 @@ import net.minestom.server.network.packet.client.login.ClientEncryptionResponseP
 import net.minestom.server.network.packet.client.login.ClientLoginAcknowledgedPacket;
 import net.minestom.server.network.packet.client.login.ClientLoginPluginResponsePacket;
 import net.minestom.server.network.packet.client.login.ClientLoginStartPacket;
+import net.minestom.server.network.packet.client.login.ClientOptionsAppliedPacket;
 import net.minestom.server.network.packet.client.play.ClientAdvancementTabPacket;
-import net.minestom.server.network.packet.client.play.ClientAnimationPacket;
 import net.minestom.server.network.packet.client.play.ClientAttackPacket;
 import net.minestom.server.network.packet.client.play.ClientChangeGameModePacket;
 import net.minestom.server.network.packet.client.play.ClientChatMessagePacket;
@@ -91,6 +91,7 @@ import net.minestom.server.network.packet.client.play.ClientPlayerPositionAndRot
 import net.minestom.server.network.packet.client.play.ClientPlayerPositionPacket;
 import net.minestom.server.network.packet.client.play.ClientPlayerPositionStatusPacket;
 import net.minestom.server.network.packet.client.play.ClientPlayerRotationPacket;
+import net.minestom.server.network.packet.client.play.ClientPunchPacket;
 import net.minestom.server.network.packet.client.play.ClientSelectBundleItemPacket;
 import net.minestom.server.network.packet.client.play.ClientSetGameRulesPacket;
 import net.minestom.server.network.packet.client.play.ClientSetRecipeBookStatePacket;
@@ -141,6 +142,7 @@ public final class PacketListenerManager implements ProcessOwned {
         setListener(ConnectionState.LOGIN, ClientEncryptionResponsePacket.class, LoginListener::loginEncryptionResponseListener);
         setListener(ConnectionState.LOGIN, ClientLoginPluginResponsePacket.class, LoginListener::loginPluginResponseListener);
         setListener(ConnectionState.LOGIN, ClientLoginAcknowledgedPacket.class, LoginListener::loginAckListener);
+        setListener(ConnectionState.LOGIN, ClientOptionsAppliedPacket.class, LoginListener::optionsAppliedListener);
         setListener(ConnectionState.LOGIN, ClientCookieResponsePacket.class, CookieListener::handleCookieResponse);
 
         setConfigurationListener(ClientSettingsPacket.class, SettingsListener::listener);
@@ -174,7 +176,7 @@ public final class PacketListenerManager implements ProcessOwned {
         setPlayListener(ClientPlayerPositionAndRotationPacket.class, PlayerPositionListener::playerPositionAndLookListener);
         setPlayListener(ClientTeleportConfirmPacket.class, PlayerPositionListener::teleportConfirmListener);
         setPlayListener(ClientPlayerActionPacket.class, PlayerActionListener::playerActionListener);
-        setPlayListener(ClientAnimationPacket.class, AnimationListener::animationListener);
+        setPlayListener(ClientPunchPacket.class, AnimationListener::punchListener);
         setPlayListener(ClientInteractEntityPacket.class, UseEntityListener::useEntityListener);
         setPlayListener(ClientAttackPacket.class, UseEntityListener::attackEntityListener);
         setPlayListener(ClientUseItemPacket.class, UseItemListener::useItemListener);

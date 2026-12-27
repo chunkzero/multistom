@@ -51,6 +51,7 @@ import net.minestom.server.entity.metadata.golem.ShulkerMeta;
 import net.minestom.server.entity.metadata.golem.SnowGolemMeta;
 import net.minestom.server.entity.metadata.item.EyeOfEnderMeta;
 import net.minestom.server.entity.metadata.item.FireballMeta;
+import net.minestom.server.entity.metadata.item.IceBallMeta;
 import net.minestom.server.entity.metadata.item.ItemEntityMeta;
 import net.minestom.server.entity.metadata.item.LingeringPotionMeta;
 import net.minestom.server.entity.metadata.item.SmallFireballMeta;
@@ -96,6 +97,7 @@ import net.minestom.server.entity.metadata.monster.skeleton.SkeletonMeta;
 import net.minestom.server.entity.metadata.monster.skeleton.StrayMeta;
 import net.minestom.server.entity.metadata.monster.skeleton.WitherSkeletonMeta;
 import net.minestom.server.entity.metadata.monster.zombie.DrownedMeta;
+import net.minestom.server.entity.metadata.monster.zombie.FrostbiteMeta;
 import net.minestom.server.entity.metadata.monster.zombie.HuskMeta;
 import net.minestom.server.entity.metadata.monster.zombie.ZombieMeta;
 import net.minestom.server.entity.metadata.monster.zombie.ZombieVillagerMeta;
@@ -104,6 +106,7 @@ import net.minestom.server.entity.metadata.other.AllayMeta;
 import net.minestom.server.entity.metadata.other.AreaEffectCloudMeta;
 import net.minestom.server.entity.metadata.other.ArmorStandMeta;
 import net.minestom.server.entity.metadata.other.BoatMeta;
+import net.minestom.server.entity.metadata.other.CushionMeta;
 import net.minestom.server.entity.metadata.other.EndCrystalMeta;
 import net.minestom.server.entity.metadata.other.EnderDragonMeta;
 import net.minestom.server.entity.metadata.other.EvokerFangsMeta;
@@ -305,8 +308,7 @@ public final class MetadataHolder {
         return Map.copyOf(new Int2ObjectArrayMap<>(ids, values, count));
     }
 
-    @SuppressWarnings("JavacQuirks")
-    static final Map<EntityType, BiFunction<@Nullable Entity, MetadataHolder, ? extends EntityMeta>> ENTITY_META_SUPPLIER = Map.ofEntries(
+    static final Map<EntityType, BiFunction<@Nullable Entity, MetadataHolder, ? extends EntityMeta>> ENTITY_META_SUPPLIER = Map.<EntityType, BiFunction<@Nullable Entity, MetadataHolder, ? extends EntityMeta>>ofEntries(
             entry(EntityType.ACACIA_BOAT, BoatMeta::new),
             entry(EntityType.ACACIA_CHEST_BOAT, BoatMeta::new),
             entry(EntityType.ALLAY, AllayMeta::new),
@@ -338,6 +340,7 @@ public final class MetadataHolder {
             entry(EntityType.COW, CowMeta::new),
             entry(EntityType.CREAKING, CreakingMeta::new),
             entry(EntityType.CREEPER, CreeperMeta::new),
+            entry(EntityType.CUSHION, CushionMeta::new),
             entry(EntityType.DARK_OAK_BOAT, BoatMeta::new),
             entry(EntityType.DARK_OAK_CHEST_BOAT, BoatMeta::new),
             entry(EntityType.DOLPHIN, DolphinMeta::new),
@@ -358,6 +361,7 @@ public final class MetadataHolder {
             entry(EntityType.FIREWORK_ROCKET, FireworkRocketMeta::new),
             entry(EntityType.FOX, FoxMeta::new),
             entry(EntityType.FROG, FrogMeta::new),
+            entry(EntityType.FROSTBITE, FrostbiteMeta::new),
             entry(EntityType.GHAST, GhastMeta::new),
             entry(EntityType.GIANT, GiantMeta::new),
             entry(EntityType.GLOW_ITEM_FRAME, GlowItemFrameMeta::new),
@@ -368,6 +372,7 @@ public final class MetadataHolder {
             entry(EntityType.HOGLIN, HoglinMeta::new),
             entry(EntityType.HORSE, HorseMeta::new),
             entry(EntityType.HUSK, HuskMeta::new),
+            entry(EntityType.ICE_BALL, IceBallMeta::new),
             entry(EntityType.ILLUSIONER, IllusionerMeta::new),
             entry(EntityType.INTERACTION, InteractionMeta::new),
             entry(EntityType.IRON_GOLEM, IronGolemMeta::new),
@@ -413,6 +418,8 @@ public final class MetadataHolder {
             entry(EntityType.PIGLIN_BRUTE, PiglinBruteMeta::new),
             entry(EntityType.PILLAGER, PillagerMeta::new),
             entry(EntityType.POLAR_BEAR, PolarBearMeta::new),
+            entry(EntityType.POPLAR_BOAT, BoatMeta::new),
+            entry(EntityType.POPLAR_CHEST_BOAT, BoatMeta::new),
             entry(EntityType.TNT, PrimedTntMeta::new),
             entry(EntityType.PUFFERFISH, PufferfishMeta::new),
             entry(EntityType.RABBIT, RabbitMeta::new),

@@ -244,13 +244,22 @@ public class AnvilLoader implements ChunkLoader {
                 } else if (convertedBiomePalette.length > 1) {
                     final long[] packedIndices = biomesTag.getLongArray("data");
                     Check.stateCondition(packedIndices.length == 0, "Missing packed biomes data");
-                    section.biomePalette().load(convertedBiomePalette, packedIndices);
+                    final int bitsPerEntry = MathUtils.bitsToRepresent(convertedBiomePalette.length - 1);
+                    if (packedIndices.length == Palettes.arrayLength(4, bitsPerEntry)) {
+                        // TODO remove with 26.3 world support, those sections store one biome per 4x4x4 cell
+                        final int[] cellIndices = new int[64];
+                        Palettes.unpack(cellIndices, packedIndices, bitsPerEntry);
+                        section.biomePalette().setAll((x, y, z) ->
+                                convertedBiomePalette[cellIndices[(y >> 2) << 4 | (z >> 2) << 2 | x >> 2]]);
+                    } else {
+                        section.biomePalette().load(convertedBiomePalette, packedIndices);
+                    }
                 }
             }
 
             {   // Blocks
                 final CompoundBinaryTag blockStatesTag = sectionData.getCompound("block_states");
-                final ListBinaryTag blockPaletteTag = blockStatesTag.getList("palette", BinaryTagTypes.COMPOUND);
+                final ListBinaryTag blockPaletteTag = blockStatesTag.getList("palette").unwrapHeterogeneity();
                 final int[] convertedPalette = loadBlockPalette(blockPaletteTag);
                 if (blockPaletteTag.size() == 1) {
                     // One solid block, no need to check the data
@@ -268,14 +277,23 @@ public class AnvilLoader implements ChunkLoader {
         final int length = paletteTag.size();
         int[] convertedPalette = new int[length];
         for (int i = 0; i < length; i++) {
-            CompoundBinaryTag paletteEntry = paletteTag.getCompound(i);
-            final String blockName = paletteEntry.getString("Name");
+            final String blockName;
+            CompoundBinaryTag propertiesNBT = CompoundBinaryTag.empty();
+            switch (paletteTag.get(i)) {
+                case StringBinaryTag nameTag -> blockName = nameTag.value();
+                case CompoundBinaryTag paletteEntry -> {
+                    // TODO: Drop the Name and Properties fallbacks with 26.2 world support.
+                    blockName = paletteEntry.getString("id", paletteEntry.getString("Name"));
+                    propertiesNBT = paletteEntry.getCompound("properties");
+                    if (propertiesNBT.isEmpty()) propertiesNBT = paletteEntry.getCompound("Properties");
+                }
+                case BinaryTag tag -> throw new IllegalStateException("Invalid block state " + tag);
+            }
             if (blockName.equals("minecraft:air")) {
                 convertedPalette[i] = Block.AIR.stateId();
             } else {
                 Block block = Objects.requireNonNull(Block.fromKey(blockName), "Unknown block " + blockName);
                 // Properties
-                final CompoundBinaryTag propertiesNBT = paletteEntry.getCompound("Properties");
                 if (!propertiesNBT.isEmpty()) {
                     final Map<String, String> properties = HashMap.newHashMap(propertiesNBT.size());
                     for (var property : propertiesNBT) {
@@ -425,7 +443,8 @@ public class AnvilLoader implements ChunkLoader {
 
         // Block & Biome arrays reused for each chunk
         List<BinaryTag> biomePalette = new ArrayList<>();
-        int[] biomeIndices = new int[64];
+        IntList biomePaletteIndices = new IntArrayList();
+        int[] biomeIndices = new int[SECTION_BLOCK_COUNT];
 
         List<BinaryTag> blockPaletteEntries = new ArrayList<>();
         IntList blockPaletteIndices = new IntArrayList(); // Map block indices by state id to avoid doing a deep comparison on every block tag
@@ -491,15 +510,15 @@ public class AnvilLoader implements ChunkLoader {
                     biomePalette.add(biomeName);
                 } else {
                     section.biomePalette().getAll((x, y, z, value) -> {
-                        int biomeIndex = x + y * 4 * 4 + z * 4;
-                        final RegistryKey<Biome> biomeKey = biomeRegistry.getKey(value);
-                        assert biomeKey != null;
-                        final BinaryTag biomeName = StringBinaryTag.stringBinaryTag(biomeKey.key().asString());
-                        int biomePaletteIndex = biomePalette.indexOf(biomeName);
+                        int biomePaletteIndex = biomePaletteIndices.indexOf(value);
                         if (biomePaletteIndex == -1) {
+                            final RegistryKey<Biome> biomeKey = biomeRegistry.getKey(value);
+                            assert biomeKey != null;
                             biomePaletteIndex = biomePalette.size();
-                            biomePalette.add(biomeName);
+                            biomePalette.add(StringBinaryTag.stringBinaryTag(biomeKey.key().asString()));
+                            biomePaletteIndices.add(value);
                         }
+                        final int biomeIndex = x + y * 16 * 16 + z * 16;
                         biomeIndices[biomeIndex] = biomePaletteIndex;
                     });
                 }
@@ -524,6 +543,7 @@ public class AnvilLoader implements ChunkLoader {
                 sectionData.put("biomes", biomes.build());
 
                 biomePalette.clear();
+                biomePaletteIndices.clear();
                 blockPaletteEntries.clear();
                 blockPaletteIndices.clear();
 
@@ -546,7 +566,7 @@ public class AnvilLoader implements ChunkLoader {
 
     private static CompoundBinaryTag blockStateNbtCompute(final Block block) {
         final CompoundBinaryTag.Builder tag = CompoundBinaryTag.builder();
-        tag.putString("Name", block.name());
+        tag.putString("id", block.name());
         final Map<String, String> blockProperties = block.properties();
         if (!blockProperties.isEmpty()) {
             final Map<String, String> defaultProperties = block.defaultState().properties();
@@ -558,7 +578,7 @@ public class AnvilLoader implements ChunkLoader {
                 propertiesTag.putString(key, value);
             }
             CompoundBinaryTag properties = propertiesTag.build();
-            if (!properties.isEmpty()) tag.put("Properties", properties);
+            if (!properties.isEmpty()) tag.put("properties", properties);
         }
         return tag.build();
     }

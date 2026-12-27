@@ -12,7 +12,7 @@ import java.util.Objects;
 import java.util.function.BiPredicate;
 
 public record DataComponentPredicates(DataComponentMap exact,
-                                      ComponentPredicateSet predicates) implements BiPredicate<Registries, DataComponent.Holder> {
+                                      ComponentPredicateSet predicates) implements BiPredicate<DataComponent.Holder, Registries> {
 
     public DataComponentPredicates {
         Objects.requireNonNull(exact, "Exact cannot be null. Use DataComponentMap.EMPTY to skip exact data component checks.");
@@ -33,13 +33,20 @@ public record DataComponentPredicates(DataComponentMap exact,
             DataComponentPredicates::new
     );
 
+    /**
+     * Tests the components. Tag references resolve against {@code registries}.
+     *
+     * @param holder     the components to test
+     * @param registries the registry context of the components
+     * @return whether the components match
+     */
     @Override
-    public boolean test(Registries registries, DataComponent.Holder holder) {
+    public boolean test(DataComponent.Holder holder, Registries registries) {
         for (DataComponent.Value entry : exact.entrySet()) {
             if (!Objects.equals(holder.get(entry.component()), entry.value())) {
                 return false;
             }
         }
-        return predicates.test(registries, holder);
+        return predicates.test(holder, registries);
     }
 }

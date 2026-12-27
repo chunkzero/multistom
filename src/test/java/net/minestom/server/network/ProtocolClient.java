@@ -59,7 +59,9 @@ final class ProtocolClient implements AutoCloseable {
 
     void send(ClientPacket packet) throws IOException {
         var buffer = NetworkBuffer.resizableBuffer(process.registries());
-        PacketWriting.writeFramedPacket(buffer, sending, packet, compression);
+        // Compression starts once the login finishes.
+        boolean loggedIn = sending == ConnectionState.CONFIGURATION || sending == ConnectionState.PLAY;
+        PacketWriting.writeFramedPacket(buffer, sending, packet, loggedIn ? compression : 0);
         byte[] bytes = new byte[(int) buffer.writeIndex()];
         buffer.copyTo(0, bytes, 0, bytes.length);
         socket.getOutputStream().write(bytes);

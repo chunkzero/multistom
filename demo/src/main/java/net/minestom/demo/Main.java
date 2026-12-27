@@ -148,7 +148,7 @@ public class Main {
         var blocks = process.registries().blocks();
         RegistryTag<Block> tag = blocks.getTag(TagKey.ofHash("#minecraft:all_signs"));
         SignHandler signHandler = new SignHandler();
-        for (RegistryKey<Block> key : Objects.requireNonNull(tag).resolve(blocks)) {
+        for (RegistryKey<Block> key : Objects.requireNonNull(tag)) {
             blockManager.registerHandler(key.key(), () -> signHandler);
         }
 

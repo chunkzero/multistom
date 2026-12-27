@@ -27,30 +27,36 @@ import net.minestom.server.item.enchant.Enchantment;
 import net.minestom.server.item.predicate.ItemPredicate;
 import net.minestom.server.potion.PotionType;
 import net.minestom.server.registry.DynamicRegistry;
+import net.minestom.server.registry.HolderSet;
 import net.minestom.server.registry.Registries;
 import net.minestom.server.registry.RegistryKey;
-import net.minestom.server.registry.RegistryTag;
 import net.minestom.server.utils.Range;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.function.BiPredicate;
-import java.util.function.Predicate;
 
 /**
  * A partial predicate for the data components held by an item or block entity.
  *
  * <p>Registered predicates inspect the value of a particular component, while {@link Exists}
  * only requires that a component be present.</p>
- * <p>Pass registries to {@link #test(Registries, DataComponent.Holder)} when evaluating named tags.</p>
+ * <p>Pass registries to {@link #test(DataComponent.Holder, Registries)} when evaluating named tags.</p>
  */
-public sealed interface DataComponentPredicate extends BiPredicate<Registries, DataComponent.Holder> {
-
+public sealed interface DataComponentPredicate extends BiPredicate<DataComponent.Holder, Registries> {
+    /**
+     * Tests the components. Tag references resolve against {@code registries}.
+     *
+     * @param holder     the components to test
+     * @param registries the registry context of the components
+     * @return whether the components match
+     */
     @Override
-    boolean test(Registries registries, DataComponent.Holder holder);
+    boolean test(DataComponent.Holder holder, Registries registries);
 
     @ApiStatus.Internal
     static DynamicRegistry<Codec<? extends DataComponentPredicate>> createDefaultRegistry() {
@@ -97,7 +103,7 @@ public sealed interface DataComponentPredicate extends BiPredicate<Registries, D
         }
 
         @Override
-        public boolean test(Registries registries, DataComponent.Holder holder) {
+        public boolean test(DataComponent.Holder holder, Registries registries) {
             return holder.has(component);
         }
     }
@@ -116,7 +122,7 @@ public sealed interface DataComponentPredicate extends BiPredicate<Registries, D
         );
 
         @Override
-        public boolean test(Registries registries, DataComponent.Holder holder) {
+        public boolean test(DataComponent.Holder holder, Registries registries) {
             Integer damageValue = holder.get(DataComponents.DAMAGE);
             if (damageValue == null) {
                 return false;
@@ -145,19 +151,28 @@ public sealed interface DataComponentPredicate extends BiPredicate<Registries, D
      * @param enchantments The enchantments to search for
      * @param levels       The acceptable range of enchantment levels
      */
-    record EnchantmentListPredicate(@Nullable RegistryTag<Enchantment> enchantments,
-                                    @Nullable Range.Int levels) {
+    record EnchantmentListPredicate(@Nullable HolderSet<Enchantment> enchantments,
+                                    @Nullable Range.Int levels) implements BiPredicate<EnchantmentList, Registries> {
 
         public static final Codec<EnchantmentListPredicate> CODEC = StructCodec.struct(
-                "enchantments", RegistryTag.codec(Registries::enchantment).optional(), EnchantmentListPredicate::enchantments,
+                "enchantments", HolderSet.codec(Registries::enchantment).optional(), EnchantmentListPredicate::enchantments,
                 "levels", Range.Int.CODEC.optional(), EnchantmentListPredicate::levels,
                 EnchantmentListPredicate::new
         );
 
-        public boolean test(Registries registries, EnchantmentList enchantmentList) {
+        /**
+         * Tests an enchantment list. Enchantment tags resolve against {@code registries}.
+         *
+         * @param enchantmentList the enchantments to test
+         * @param registries      the registry context of the enchantments
+         * @return whether the enchantments match
+         */
+        @Override
+        public boolean test(EnchantmentList enchantmentList, Registries registries) {
             if (enchantments != null) {
-                for (RegistryKey<Enchantment> key : enchantments.resolve(registries.enchantment())) {
-                    if (enchantmentList.has(key) && (levels == null || levels.inRange(enchantmentList.level(key)))) {
+                for (Map.Entry<RegistryKey<Enchantment>, Integer> enchantment : enchantmentList.enchantments().entrySet()) {
+                    if (enchantments.contains(registries.enchantment(), enchantment.getKey())
+                            && (levels == null || levels.inRange(enchantment.getValue()))) {
                         return true;
                     }
                 }
@@ -190,17 +205,17 @@ public sealed interface DataComponentPredicate extends BiPredicate<Registries, D
             children = List.copyOf(children);
         }
 
-        public Enchantments(@Nullable RegistryTag<Enchantment> enchantments,
+        public Enchantments(@Nullable HolderSet<Enchantment> enchantments,
                             @Nullable Range.Int levels) {
             this(List.of(new EnchantmentListPredicate(enchantments, levels)));
         }
 
         @Override
-        public boolean test(Registries registries, DataComponent.Holder holder) {
+        public boolean test(DataComponent.Holder holder, Registries registries) {
             EnchantmentList enchantments = holder.get(DataComponents.ENCHANTMENTS);
             if (enchantments == null) return false;
             for (EnchantmentListPredicate child : children) {
-                if (!child.test(registries, enchantments)) {
+                if (!child.test(enchantments, registries)) {
                     return false;
                 }
             }
@@ -227,17 +242,17 @@ public sealed interface DataComponentPredicate extends BiPredicate<Registries, D
             children = List.copyOf(children);
         }
 
-        public StoredEnchantments(@Nullable RegistryTag<Enchantment> enchantments,
+        public StoredEnchantments(@Nullable HolderSet<Enchantment> enchantments,
                                   @Nullable Range.Int levels) {
             this(List.of(new EnchantmentListPredicate(enchantments, levels)));
         }
 
         @Override
-        public boolean test(Registries registries, DataComponent.Holder holder) {
+        public boolean test(DataComponent.Holder holder, Registries registries) {
             EnchantmentList enchantments = holder.get(DataComponents.STORED_ENCHANTMENTS);
             if (enchantments == null) return false;
             for (EnchantmentListPredicate child : children) {
-                if (!child.test(registries, enchantments)) {
+                if (!child.test(enchantments, registries)) {
                     return false;
                 }
             }
@@ -255,8 +270,8 @@ public sealed interface DataComponentPredicate extends BiPredicate<Registries, D
      *
      * @param potionTypes The types of potions to match. The object's potion type must be contained in {@code potionTypes} for this predicate to return true.
      */
-    record Potions(RegistryTag<PotionType> potionTypes) implements Registered {
-        public static final Codec<Potions> CODEC = RegistryTag.codec(Registries::potionType)
+    record Potions(HolderSet<PotionType> potionTypes) implements Registered {
+        public static final Codec<Potions> CODEC = HolderSet.codec(Registries::potionType)
                 .transform(Potions::new, Potions::potionTypes);
 
         public Potions {
@@ -264,7 +279,7 @@ public sealed interface DataComponentPredicate extends BiPredicate<Registries, D
         }
 
         @Override
-        public boolean test(Registries registries, DataComponent.Holder holder) {
+        public boolean test(DataComponent.Holder holder, Registries registries) {
             var potion = holder.get(DataComponents.POTION_CONTENTS);
             if (potion == null || potion.potion() == null) return false;
             return potionTypes.contains(registries.potionType(), potion.potion().registryKey());
@@ -290,7 +305,7 @@ public sealed interface DataComponentPredicate extends BiPredicate<Registries, D
         }
 
         @Override
-        public boolean test(Registries registries, DataComponent.Holder holder) {
+        public boolean test(DataComponent.Holder holder, Registries registries) {
             net.minestom.server.item.component.CustomData other = holder.get(DataComponents.CUSTOM_DATA);
             return other != null && nbt.test(other.nbt());
         }
@@ -314,12 +329,13 @@ public sealed interface DataComponentPredicate extends BiPredicate<Registries, D
         );
 
         @Override
-        public boolean test(Registries registries, DataComponent.Holder holder) {
+        public boolean test(DataComponent.Holder holder, Registries registries) {
             final List<ItemStack> container = holder.get(DataComponents.CONTAINER);
             if (container == null) return false;
+            if (items == null) return true;
             List<ItemStack> itemStacks = new ArrayList<>(container);
             itemStacks.removeIf(ItemStack::isAir);
-            return items == null || items.test(itemStacks, (predicate, item) -> predicate.test(registries, item));
+            return items.test(itemStacks, registries);
         }
 
         @Override
@@ -342,9 +358,9 @@ public sealed interface DataComponentPredicate extends BiPredicate<Registries, D
         );
 
         @Override
-        public boolean test(Registries registries, DataComponent.Holder holder) {
+        public boolean test(DataComponent.Holder holder, Registries registries) {
             List<ItemStack> itemStacks = holder.get(DataComponents.BUNDLE_CONTENTS);
-            return itemStacks != null && (items == null || items.test(itemStacks, (predicate, item) -> predicate.test(registries, item)));
+            return itemStacks != null && (items == null || items.test(itemStacks, registries));
         }
 
         @Override
@@ -355,7 +371,7 @@ public sealed interface DataComponentPredicate extends BiPredicate<Registries, D
 
     record FireworkExplosionPredicate(@Nullable Shape shape,
                                       @Nullable Boolean hasTrail,
-                                      @Nullable Boolean hasTwinkle) implements Predicate<net.minestom.server.item.component.FireworkExplosion> {
+                                      @Nullable Boolean hasTwinkle) implements BiPredicate<net.minestom.server.item.component.FireworkExplosion, Registries> {
 
         public static final Codec<FireworkExplosionPredicate> CODEC = StructCodec.struct(
                 "shape", Codec.Enum(Shape.class).optional(), FireworkExplosionPredicate::shape,
@@ -365,6 +381,16 @@ public sealed interface DataComponentPredicate extends BiPredicate<Registries, D
         );
 
         @Override
+        public boolean test(@Nullable net.minestom.server.item.component.FireworkExplosion explosion, Registries registries) {
+            return test(explosion);
+        }
+
+        /**
+         * Tests a firework explosion. Explosions do not refer to registries, so no registry context is needed.
+         *
+         * @param explosion the explosion to test, or {@code null} when there is none
+         * @return whether the explosion matches
+         */
         public boolean test(@Nullable net.minestom.server.item.component.FireworkExplosion explosion) {
             if (explosion == null) {
                 return false;
@@ -392,12 +418,12 @@ public sealed interface DataComponentPredicate extends BiPredicate<Registries, D
         );
 
         @Override
-        public boolean test(Registries registries, DataComponent.Holder holder) {
+        public boolean test(DataComponent.Holder holder, Registries registries) {
             FireworkList fireworks = holder.get(DataComponents.FIREWORKS);
             if (fireworks == null) return false;
             if (flightDuration != null && !flightDuration.inRange(fireworks.flightDuration()))
                 return false;
-            return explosions == null || explosions.test(fireworks.explosions(), Predicate::test);
+            return explosions == null || explosions.test(fireworks.explosions(), registries);
         }
 
         @Override
@@ -421,7 +447,7 @@ public sealed interface DataComponentPredicate extends BiPredicate<Registries, D
         }
 
         @Override
-        public boolean test(Registries registries, DataComponent.Holder holder) {
+        public boolean test(DataComponent.Holder holder, Registries registries) {
             net.minestom.server.item.component.FireworkExplosion explosion = holder.get(DataComponents.FIREWORK_EXPLOSION);
             return delegate.test(explosion);
         }
@@ -446,17 +472,27 @@ public sealed interface DataComponentPredicate extends BiPredicate<Registries, D
         );
 
         @Override
-        public boolean test(Registries registries, DataComponent.Holder holder) {
+        public boolean test(DataComponent.Holder holder, Registries registries) {
             WritableBookContent content = holder.get(DataComponents.WRITABLE_BOOK_CONTENT);
             if (content == null) return false;
-            return pages == null || pages.test(content.pages(), Predicate::test);
+            return pages == null || pages.test(content.pages(), registries);
         }
 
-        public record PagePredicate(String contents) implements Predicate<FilteredText<String>> {
+        public record PagePredicate(String contents) implements BiPredicate<FilteredText<String>, Registries> {
 
             public static final Codec<PagePredicate> CODEC = Codec.STRING.transform(PagePredicate::new, PagePredicate::contents);
 
             @Override
+            public boolean test(FilteredText<String> text, Registries registries) {
+                return test(text);
+            }
+
+            /**
+             * Tests a page. Pages do not refer to registries, so no registry context is needed.
+             *
+             * @param text the page to test
+             * @return whether the page matches
+             */
             public boolean test(FilteredText<String> text) {
                 return text.text().equals(contents);
             }
@@ -493,7 +529,7 @@ public sealed interface DataComponentPredicate extends BiPredicate<Registries, D
         );
 
         @Override
-        public boolean test(Registries registries, DataComponent.Holder holder) {
+        public boolean test(DataComponent.Holder holder, Registries registries) {
             WrittenBookContent content = holder.get(DataComponents.WRITTEN_BOOK_CONTENT);
             if (content == null) return false;
 
@@ -506,13 +542,23 @@ public sealed interface DataComponentPredicate extends BiPredicate<Registries, D
             if (resolved != null && resolved != content.resolved())
                 return false;
 
-            return pages == null || pages.test(content.pages(), Predicate::test);
+            return pages == null || pages.test(content.pages(), registries);
         }
 
-        public record PagePredicate(Component contents) implements Predicate<FilteredText<Component>> {
+        public record PagePredicate(Component contents) implements BiPredicate<FilteredText<Component>, Registries> {
             public static final Codec<PagePredicate> CODEC = Codec.COMPONENT.transform(PagePredicate::new, PagePredicate::contents);
 
             @Override
+            public boolean test(FilteredText<Component> text, Registries registries) {
+                return test(text);
+            }
+
+            /**
+             * Tests a page. Pages do not refer to registries, so no registry context is needed.
+             *
+             * @param text the page to test
+             * @return whether the page matches
+             */
             public boolean test(FilteredText<Component> text) {
                 return text.text().equals(contents);
             }
@@ -536,7 +582,7 @@ public sealed interface DataComponentPredicate extends BiPredicate<Registries, D
     record AttributeModifierPredicate(@Nullable Attribute attribute, @Nullable Key id,
                                       @Nullable Range.Double amount,
                                       @Nullable AttributeOperation operation,
-                                      @Nullable EquipmentSlotGroup slot) implements Predicate<AttributeList.Modifier> {
+                                      @Nullable EquipmentSlotGroup slot) implements BiPredicate<AttributeList.Modifier, Registries> {
 
         public static final Codec<AttributeModifierPredicate> CODEC = StructCodec.struct(
                 "attribute", Attribute.CODEC.optional(), AttributeModifierPredicate::attribute,
@@ -548,6 +594,16 @@ public sealed interface DataComponentPredicate extends BiPredicate<Registries, D
         );
 
         @Override
+        public boolean test(AttributeList.Modifier other, Registries registries) {
+            return test(other);
+        }
+
+        /**
+         * Tests an attribute modifier. Attribute modifiers are matched without a registry context.
+         *
+         * @param other the attribute modifier to test
+         * @return whether the attribute modifier matches
+         */
         public boolean test(AttributeList.Modifier other) {
             if (attribute != null && !attribute.key().equals(other.attribute().key()))
                 return false;
@@ -576,10 +632,10 @@ public sealed interface DataComponentPredicate extends BiPredicate<Registries, D
         );
 
         @Override
-        public boolean test(Registries registries, DataComponent.Holder holder) {
+        public boolean test(DataComponent.Holder holder, Registries registries) {
             AttributeList attributes = holder.get(DataComponents.ATTRIBUTE_MODIFIERS);
             if (attributes == null) return false;
-            return modifiers == null || modifiers.test(attributes.modifiers(), Predicate::test);
+            return modifiers == null || modifiers.test(attributes.modifiers(), registries);
         }
 
         @Override
@@ -594,22 +650,22 @@ public sealed interface DataComponentPredicate extends BiPredicate<Registries, D
      * @param material The trim material to match, or null to ignore
      * @param pattern  The trim pattern to match, or null to ignore
      */
-    record ArmorTrim(@Nullable RegistryTag<TrimMaterial> material,
-                     @Nullable RegistryTag<TrimPattern> pattern) implements Registered {
+    record ArmorTrim(@Nullable HolderSet<TrimMaterial> material,
+                     @Nullable HolderSet<TrimPattern> pattern) implements Registered {
 
         public static final Codec<ArmorTrim> CODEC = StructCodec.struct(
-                "material", RegistryTag.codec(Registries::trimMaterial).optional(), ArmorTrim::material,
-                "pattern", RegistryTag.codec(Registries::trimPattern).optional(), ArmorTrim::pattern,
+                "material", HolderSet.codec(Registries::trimMaterial).optional(), ArmorTrim::material,
+                "pattern", HolderSet.codec(Registries::trimPattern).optional(), ArmorTrim::pattern,
                 ArmorTrim::new
         );
 
         @Override
-        public boolean test(Registries registries, DataComponent.Holder holder) {
+        public boolean test(DataComponent.Holder holder, Registries registries) {
             var trim = holder.get(DataComponents.TRIM);
             if (trim == null) return false;
-            if (material != null && (trim.material().asKey() == null || !material.contains(registries.trimMaterial(), trim.material().asKey())))
+            if (material != null && !material.contains(registries.trimMaterial(), trim.material()))
                 return false;
-            return pattern == null || (trim.pattern().asKey() != null && pattern.contains(registries.trimPattern(), trim.pattern().asKey()));
+            return pattern == null || pattern.contains(registries.trimPattern(), trim.pattern());
         }
 
         @Override
@@ -623,15 +679,15 @@ public sealed interface DataComponentPredicate extends BiPredicate<Registries, D
      *
      * @param songs The songs to accept, or null to ignore.
      */
-    record JukeboxPlayable(@Nullable RegistryTag<JukeboxSong> songs) implements Registered {
+    record JukeboxPlayable(@Nullable HolderSet<JukeboxSong> songs) implements Registered {
 
         public static final Codec<JukeboxPlayable> CODEC = StructCodec.struct(
-                "song", RegistryTag.codec(Registries::jukeboxSong).optional(), JukeboxPlayable::songs,
+                "song", HolderSet.codec(Registries::jukeboxSong).optional(), JukeboxPlayable::songs,
                 JukeboxPlayable::new
         );
 
         @Override
-        public boolean test(Registries registries, DataComponent.Holder holder) {
+        public boolean test(DataComponent.Holder holder, Registries registries) {
             var song = holder.get(DataComponents.JUKEBOX_PLAYABLE);
             if (song == null) return false;
             return songs == null || songs.contains(registries.jukeboxSong(), song);
@@ -656,7 +712,7 @@ public sealed interface DataComponentPredicate extends BiPredicate<Registries, D
         }
 
         @Override
-        public boolean test(Registries registries, DataComponent.Holder holder) {
+        public boolean test(DataComponent.Holder holder, Registries registries) {
             var variant = holder.get(DataComponents.VILLAGER_VARIANT);
             return variant != null && villagerTypes.contains(variant);
         }

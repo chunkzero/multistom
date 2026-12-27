@@ -233,6 +233,16 @@ public interface SoundEventKeys {
 
     RegistryKey<SoundEvent> BLOCK_BLASTFURNACE_FIRE_CRACKLE = RegistryKey.of("block.blastfurnace.fire_crackle");
 
+    RegistryKey<SoundEvent> BLOCK_BLUE_ICE_BREAK = RegistryKey.of("block.blue_ice.break");
+
+    RegistryKey<SoundEvent> BLOCK_BLUE_ICE_FALL = RegistryKey.of("block.blue_ice.fall");
+
+    RegistryKey<SoundEvent> BLOCK_BLUE_ICE_HIT = RegistryKey.of("block.blue_ice.hit");
+
+    RegistryKey<SoundEvent> BLOCK_BLUE_ICE_PLACE = RegistryKey.of("block.blue_ice.place");
+
+    RegistryKey<SoundEvent> BLOCK_BLUE_ICE_STEP = RegistryKey.of("block.blue_ice.step");
+
     RegistryKey<SoundEvent> BLOCK_BONE_BLOCK_BREAK = RegistryKey.of("block.bone_block.break");
 
     RegistryKey<SoundEvent> BLOCK_BONE_BLOCK_FALL = RegistryKey.of("block.bone_block.fall");
@@ -244,6 +254,18 @@ public interface SoundEventKeys {
     RegistryKey<SoundEvent> BLOCK_BONE_BLOCK_STEP = RegistryKey.of("block.bone_block.step");
 
     RegistryKey<SoundEvent> BLOCK_BREWING_STAND_BREW = RegistryKey.of("block.brewing_stand.brew");
+
+    RegistryKey<SoundEvent> BLOCK_BRITTLE_ICE_BREAK = RegistryKey.of("block.brittle_ice.break");
+
+    RegistryKey<SoundEvent> BLOCK_BRITTLE_ICE_CRACK = RegistryKey.of("block.brittle_ice.crack");
+
+    RegistryKey<SoundEvent> BLOCK_BRITTLE_ICE_FALL = RegistryKey.of("block.brittle_ice.fall");
+
+    RegistryKey<SoundEvent> BLOCK_BRITTLE_ICE_HIT = RegistryKey.of("block.brittle_ice.hit");
+
+    RegistryKey<SoundEvent> BLOCK_BRITTLE_ICE_PLACE = RegistryKey.of("block.brittle_ice.place");
+
+    RegistryKey<SoundEvent> BLOCK_BRITTLE_ICE_STEP = RegistryKey.of("block.brittle_ice.step");
 
     RegistryKey<SoundEvent> BLOCK_BUBBLE_COLUMN_BUBBLE_POP = RegistryKey.of("block.bubble_column.bubble_pop");
 
@@ -392,6 +414,16 @@ public interface SoundEventKeys {
     RegistryKey<SoundEvent> BLOCK_CHISELED_BOOKSHELF_PLACE = RegistryKey.of("block.chiseled_bookshelf.place");
 
     RegistryKey<SoundEvent> BLOCK_CHISELED_BOOKSHELF_STEP = RegistryKey.of("block.chiseled_bookshelf.step");
+
+    RegistryKey<SoundEvent> BLOCK_CHISELED_SOULSHALE_BREAK = RegistryKey.of("block.chiseled_soulshale.break");
+
+    RegistryKey<SoundEvent> BLOCK_CHISELED_SOULSHALE_FALL = RegistryKey.of("block.chiseled_soulshale.fall");
+
+    RegistryKey<SoundEvent> BLOCK_CHISELED_SOULSHALE_HIT = RegistryKey.of("block.chiseled_soulshale.hit");
+
+    RegistryKey<SoundEvent> BLOCK_CHISELED_SOULSHALE_PLACE = RegistryKey.of("block.chiseled_soulshale.place");
+
+    RegistryKey<SoundEvent> BLOCK_CHISELED_SOULSHALE_STEP = RegistryKey.of("block.chiseled_soulshale.step");
 
     RegistryKey<SoundEvent> BLOCK_CHORUS_FLOWER_DEATH = RegistryKey.of("block.chorus_flower.death");
 
@@ -679,6 +711,16 @@ public interface SoundEventKeys {
 
     RegistryKey<SoundEvent> BLOCK_FROGSPAWN_STEP = RegistryKey.of("block.frogspawn.step");
 
+    RegistryKey<SoundEvent> BLOCK_FROSTED_ICE_BREAK = RegistryKey.of("block.frosted_ice.break");
+
+    RegistryKey<SoundEvent> BLOCK_FROSTED_ICE_FALL = RegistryKey.of("block.frosted_ice.fall");
+
+    RegistryKey<SoundEvent> BLOCK_FROSTED_ICE_HIT = RegistryKey.of("block.frosted_ice.hit");
+
+    RegistryKey<SoundEvent> BLOCK_FROSTED_ICE_PLACE = RegistryKey.of("block.frosted_ice.place");
+
+    RegistryKey<SoundEvent> BLOCK_FROSTED_ICE_STEP = RegistryKey.of("block.frosted_ice.step");
+
     RegistryKey<SoundEvent> BLOCK_FUNGUS_BREAK = RegistryKey.of("block.fungus.break");
 
     RegistryKey<SoundEvent> BLOCK_FUNGUS_FALL = RegistryKey.of("block.fungus.fall");
@@ -778,6 +820,42 @@ public interface SoundEventKeys {
     RegistryKey<SoundEvent> BLOCK_HONEY_BLOCK_SLIDE = RegistryKey.of("block.honey_block.slide");
 
     RegistryKey<SoundEvent> BLOCK_HONEY_BLOCK_STEP = RegistryKey.of("block.honey_block.step");
+
+    RegistryKey<SoundEvent> BLOCK_ICE_AMBIENT = RegistryKey.of("block.ice.ambient");
+
+    RegistryKey<SoundEvent> BLOCK_ICE_BREAK = RegistryKey.of("block.ice.break");
+
+    RegistryKey<SoundEvent> BLOCK_ICE_FALL = RegistryKey.of("block.ice.fall");
+
+    RegistryKey<SoundEvent> BLOCK_ICE_HIT = RegistryKey.of("block.ice.hit");
+
+    RegistryKey<SoundEvent> BLOCK_ICE_PLACE = RegistryKey.of("block.ice.place");
+
+    RegistryKey<SoundEvent> BLOCK_ICE_STEP = RegistryKey.of("block.ice.step");
+
+    RegistryKey<SoundEvent> BLOCK_ICE_CRYSTAL_AMBIENT = RegistryKey.of("block.ice_crystal.ambient");
+
+    RegistryKey<SoundEvent> BLOCK_ICE_CRYSTAL_BREAK = RegistryKey.of("block.ice_crystal.break");
+
+    RegistryKey<SoundEvent> BLOCK_ICE_CRYSTAL_FALL = RegistryKey.of("block.ice_crystal.fall");
+
+    RegistryKey<SoundEvent> BLOCK_ICE_CRYSTAL_HIT = RegistryKey.of("block.ice_crystal.hit");
+
+    RegistryKey<SoundEvent> BLOCK_ICE_CRYSTAL_PLACE = RegistryKey.of("block.ice_crystal.place");
+
+    RegistryKey<SoundEvent> BLOCK_ICE_CRYSTAL_STEP = RegistryKey.of("block.ice_crystal.step");
+
+    RegistryKey<SoundEvent> BLOCK_ICICLE_BREAK = RegistryKey.of("block.icicle.break");
+
+    RegistryKey<SoundEvent> BLOCK_ICICLE_FALL = RegistryKey.of("block.icicle.fall");
+
+    RegistryKey<SoundEvent> BLOCK_ICICLE_HIT = RegistryKey.of("block.icicle.hit");
+
+    RegistryKey<SoundEvent> BLOCK_ICICLE_LAND = RegistryKey.of("block.icicle.land");
+
+    RegistryKey<SoundEvent> BLOCK_ICICLE_PLACE = RegistryKey.of("block.icicle.place");
+
+    RegistryKey<SoundEvent> BLOCK_ICICLE_STEP = RegistryKey.of("block.icicle.step");
 
     RegistryKey<SoundEvent> BLOCK_IRON_BREAK = RegistryKey.of("block.iron.break");
 
@@ -1093,6 +1171,16 @@ public interface SoundEventKeys {
 
     RegistryKey<SoundEvent> BLOCK_NYLIUM_STEP = RegistryKey.of("block.nylium.step");
 
+    RegistryKey<SoundEvent> BLOCK_PACKED_ICE_BREAK = RegistryKey.of("block.packed_ice.break");
+
+    RegistryKey<SoundEvent> BLOCK_PACKED_ICE_FALL = RegistryKey.of("block.packed_ice.fall");
+
+    RegistryKey<SoundEvent> BLOCK_PACKED_ICE_HIT = RegistryKey.of("block.packed_ice.hit");
+
+    RegistryKey<SoundEvent> BLOCK_PACKED_ICE_PLACE = RegistryKey.of("block.packed_ice.place");
+
+    RegistryKey<SoundEvent> BLOCK_PACKED_ICE_STEP = RegistryKey.of("block.packed_ice.step");
+
     RegistryKey<SoundEvent> BLOCK_PACKED_MUD_BREAK = RegistryKey.of("block.packed_mud.break");
 
     RegistryKey<SoundEvent> BLOCK_PACKED_MUD_FALL = RegistryKey.of("block.packed_mud.fall");
@@ -1159,6 +1247,18 @@ public interface SoundEventKeys {
 
     RegistryKey<SoundEvent> BLOCK_POLISHED_TUFF_STEP = RegistryKey.of("block.polished_tuff.step");
 
+    RegistryKey<SoundEvent> BLOCK_POPLAR_LEAVES_AMBIENT = RegistryKey.of("block.poplar_leaves.ambient");
+
+    RegistryKey<SoundEvent> BLOCK_POPLAR_LEAVES_BREAK = RegistryKey.of("block.poplar_leaves.break");
+
+    RegistryKey<SoundEvent> BLOCK_POPLAR_LEAVES_FALL = RegistryKey.of("block.poplar_leaves.fall");
+
+    RegistryKey<SoundEvent> BLOCK_POPLAR_LEAVES_HIT = RegistryKey.of("block.poplar_leaves.hit");
+
+    RegistryKey<SoundEvent> BLOCK_POPLAR_LEAVES_PLACE = RegistryKey.of("block.poplar_leaves.place");
+
+    RegistryKey<SoundEvent> BLOCK_POPLAR_LEAVES_STEP = RegistryKey.of("block.poplar_leaves.step");
+
     RegistryKey<SoundEvent> BLOCK_PORTAL_AMBIENT = RegistryKey.of("block.portal.ambient");
 
     RegistryKey<SoundEvent> BLOCK_PORTAL_TRAVEL = RegistryKey.of("block.portal.travel");
@@ -1196,6 +1296,10 @@ public interface SoundEventKeys {
     RegistryKey<SoundEvent> BLOCK_POWDER_SNOW_STEP = RegistryKey.of("block.powder_snow.step");
 
     RegistryKey<SoundEvent> BLOCK_PUMPKIN_CARVE = RegistryKey.of("block.pumpkin.carve");
+
+    RegistryKey<SoundEvent> BLOCK_RED_SHRUB_BREAK = RegistryKey.of("block.red_shrub.break");
+
+    RegistryKey<SoundEvent> BLOCK_RED_SHRUB_PLACE = RegistryKey.of("block.red_shrub.place");
 
     RegistryKey<SoundEvent> BLOCK_REDSTONE_TORCH_BURNOUT = RegistryKey.of("block.redstone_torch.burnout");
 
@@ -1351,6 +1455,16 @@ public interface SoundEventKeys {
 
     RegistryKey<SoundEvent> BLOCK_SHELF_TAKE_ITEM = RegistryKey.of("block.shelf.take_item");
 
+    RegistryKey<SoundEvent> BLOCK_SHELF_MUSHROOM_BOUNCE = RegistryKey.of("block.shelf_mushroom.bounce");
+
+    RegistryKey<SoundEvent> BLOCK_SHELF_MUSHROOM_BREAK = RegistryKey.of("block.shelf_mushroom.break");
+
+    RegistryKey<SoundEvent> BLOCK_SHELF_MUSHROOM_FALL = RegistryKey.of("block.shelf_mushroom.fall");
+
+    RegistryKey<SoundEvent> BLOCK_SHELF_MUSHROOM_PLACE = RegistryKey.of("block.shelf_mushroom.place");
+
+    RegistryKey<SoundEvent> BLOCK_SHELF_MUSHROOM_STEP = RegistryKey.of("block.shelf_mushroom.step");
+
     RegistryKey<SoundEvent> BLOCK_SHROOMLIGHT_BREAK = RegistryKey.of("block.shroomlight.break");
 
     RegistryKey<SoundEvent> BLOCK_SHROOMLIGHT_FALL = RegistryKey.of("block.shroomlight.fall");
@@ -1490,6 +1604,18 @@ public interface SoundEventKeys {
     RegistryKey<SoundEvent> BLOCK_STONE_PRESSURE_PLATE_CLICK_OFF = RegistryKey.of("block.stone_pressure_plate.click_off");
 
     RegistryKey<SoundEvent> BLOCK_STONE_PRESSURE_PLATE_CLICK_ON = RegistryKey.of("block.stone_pressure_plate.click_on");
+
+    RegistryKey<SoundEvent> BLOCK_STRAW_BED_BREAK = RegistryKey.of("block.straw_bed.break");
+
+    RegistryKey<SoundEvent> BLOCK_STRAW_BED_BREAK_LEAVE = RegistryKey.of("block.straw_bed.break_leave");
+
+    RegistryKey<SoundEvent> BLOCK_STRAW_BED_FALL = RegistryKey.of("block.straw_bed.fall");
+
+    RegistryKey<SoundEvent> BLOCK_STRAW_BED_HIT = RegistryKey.of("block.straw_bed.hit");
+
+    RegistryKey<SoundEvent> BLOCK_STRAW_BED_PLACE = RegistryKey.of("block.straw_bed.place");
+
+    RegistryKey<SoundEvent> BLOCK_STRAW_BED_STEP = RegistryKey.of("block.straw_bed.step");
 
     RegistryKey<SoundEvent> BLOCK_SULFUR_BREAK = RegistryKey.of("block.sulfur.break");
 
@@ -2037,6 +2163,8 @@ public interface SoundEventKeys {
 
     RegistryKey<SoundEvent> ENTITY_CHICKEN_PICKY_HURT = RegistryKey.of("entity.chicken_picky.hurt");
 
+    RegistryKey<SoundEvent> ENTITY_CHICKEN_PICKY_STEP = RegistryKey.of("entity.chicken_picky.step");
+
     RegistryKey<SoundEvent> ENTITY_COD_AMBIENT = RegistryKey.of("entity.cod.ambient");
 
     RegistryKey<SoundEvent> ENTITY_COD_DEATH = RegistryKey.of("entity.cod.death");
@@ -2129,6 +2257,14 @@ public interface SoundEventKeys {
 
     RegistryKey<SoundEvent> ENTITY_CREEPER_PRIMED = RegistryKey.of("entity.creeper.primed");
 
+    RegistryKey<SoundEvent> ENTITY_CUSHION_BREAK = RegistryKey.of("entity.cushion.break");
+
+    RegistryKey<SoundEvent> ENTITY_CUSHION_GET_UP = RegistryKey.of("entity.cushion.get_up");
+
+    RegistryKey<SoundEvent> ENTITY_CUSHION_PLACE = RegistryKey.of("entity.cushion.place");
+
+    RegistryKey<SoundEvent> ENTITY_CUSHION_SIT = RegistryKey.of("entity.cushion.sit");
+
     RegistryKey<SoundEvent> ENTITY_DOLPHIN_AMBIENT = RegistryKey.of("entity.dolphin.ambient");
 
     RegistryKey<SoundEvent> ENTITY_DOLPHIN_AMBIENT_WATER = RegistryKey.of("entity.dolphin.ambient_water");
@@ -2168,6 +2304,8 @@ public interface SoundEventKeys {
     RegistryKey<SoundEvent> ENTITY_DROWNED_AMBIENT = RegistryKey.of("entity.drowned.ambient");
 
     RegistryKey<SoundEvent> ENTITY_DROWNED_AMBIENT_WATER = RegistryKey.of("entity.drowned.ambient_water");
+
+    RegistryKey<SoundEvent> ENTITY_DROWNED_CONVERTED_TO_ZOMBIE = RegistryKey.of("entity.drowned.converted_to_zombie");
 
     RegistryKey<SoundEvent> ENTITY_DROWNED_DEATH = RegistryKey.of("entity.drowned.death");
 
@@ -2322,6 +2460,18 @@ public interface SoundEventKeys {
     RegistryKey<SoundEvent> ENTITY_FROG_STEP = RegistryKey.of("entity.frog.step");
 
     RegistryKey<SoundEvent> ENTITY_FROG_TONGUE = RegistryKey.of("entity.frog.tongue");
+
+    RegistryKey<SoundEvent> ENTITY_FROSTBITE_AMBIENT = RegistryKey.of("entity.frostbite.ambient");
+
+    RegistryKey<SoundEvent> ENTITY_FROSTBITE_CONVERTED_TO_ZOMBIE = RegistryKey.of("entity.frostbite.converted_to_zombie");
+
+    RegistryKey<SoundEvent> ENTITY_FROSTBITE_DEATH = RegistryKey.of("entity.frostbite.death");
+
+    RegistryKey<SoundEvent> ENTITY_FROSTBITE_HURT = RegistryKey.of("entity.frostbite.hurt");
+
+    RegistryKey<SoundEvent> ENTITY_FROSTBITE_STEP = RegistryKey.of("entity.frostbite.step");
+
+    RegistryKey<SoundEvent> ENTITY_FROSTBITE_THROW = RegistryKey.of("entity.frostbite.throw");
 
     RegistryKey<SoundEvent> ENTITY_GENERIC_BIG_FALL = RegistryKey.of("entity.generic.big_fall");
 
@@ -2514,6 +2664,10 @@ public interface SoundEventKeys {
     RegistryKey<SoundEvent> ENTITY_HUSK_HURT = RegistryKey.of("entity.husk.hurt");
 
     RegistryKey<SoundEvent> ENTITY_HUSK_STEP = RegistryKey.of("entity.husk.step");
+
+    RegistryKey<SoundEvent> ENTITY_ICE_BALL_BREAK = RegistryKey.of("entity.ice_ball.break");
+
+    RegistryKey<SoundEvent> ENTITY_ICE_BALL_THROW = RegistryKey.of("entity.ice_ball.throw");
 
     RegistryKey<SoundEvent> ENTITY_ILLUSIONER_AMBIENT = RegistryKey.of("entity.illusioner.ambient");
 
@@ -2720,6 +2874,8 @@ public interface SoundEventKeys {
     RegistryKey<SoundEvent> ENTITY_PARROT_IMITATE_ENDERMITE = RegistryKey.of("entity.parrot.imitate.endermite");
 
     RegistryKey<SoundEvent> ENTITY_PARROT_IMITATE_EVOKER = RegistryKey.of("entity.parrot.imitate.evoker");
+
+    RegistryKey<SoundEvent> ENTITY_PARROT_IMITATE_FROSTBITE = RegistryKey.of("entity.parrot.imitate.frostbite");
 
     RegistryKey<SoundEvent> ENTITY_PARROT_IMITATE_GHAST = RegistryKey.of("entity.parrot.imitate.ghast");
 
@@ -3503,6 +3659,8 @@ public interface SoundEventKeys {
 
     RegistryKey<SoundEvent> ENTITY_ZOMBIE_CONVERTED_TO_DROWNED = RegistryKey.of("entity.zombie.converted_to_drowned");
 
+    RegistryKey<SoundEvent> ENTITY_ZOMBIE_CONVERTED_TO_FROSTBITE = RegistryKey.of("entity.zombie.converted_to_frostbite");
+
     RegistryKey<SoundEvent> ENTITY_ZOMBIE_DEATH = RegistryKey.of("entity.zombie.death");
 
     RegistryKey<SoundEvent> ENTITY_ZOMBIE_DESTROY_EGG = RegistryKey.of("entity.zombie.destroy_egg");
@@ -3545,6 +3703,8 @@ public interface SoundEventKeys {
 
     RegistryKey<SoundEvent> ENTITY_ZOMBIE_NAUTILUS_HURT_LAND = RegistryKey.of("entity.zombie_nautilus.hurt_land");
 
+    RegistryKey<SoundEvent> ENTITY_ZOMBIE_NAUTILUS_RIDING = RegistryKey.of("entity.zombie_nautilus.riding");
+
     RegistryKey<SoundEvent> ENTITY_ZOMBIE_NAUTILUS_SWIM = RegistryKey.of("entity.zombie_nautilus.swim");
 
     RegistryKey<SoundEvent> ENTITY_ZOMBIE_VILLAGER_AMBIENT = RegistryKey.of("entity.zombie_villager.ambient");
@@ -3569,13 +3729,13 @@ public interface SoundEventKeys {
 
     RegistryKey<SoundEvent> EVENT_MOB_EFFECT_BAD_OMEN = RegistryKey.of("event.mob_effect.bad_omen");
 
+    RegistryKey<SoundEvent> EVENT_MOB_EFFECT_FREEZING = RegistryKey.of("event.mob_effect.freezing");
+
     RegistryKey<SoundEvent> EVENT_MOB_EFFECT_RAID_OMEN = RegistryKey.of("event.mob_effect.raid_omen");
 
     RegistryKey<SoundEvent> EVENT_MOB_EFFECT_TRIAL_OMEN = RegistryKey.of("event.mob_effect.trial_omen");
 
     RegistryKey<SoundEvent> EVENT_RAID_HORN = RegistryKey.of("event.raid.horn");
-
-    RegistryKey<SoundEvent> INTENTIONALLY_EMPTY = RegistryKey.of("intentionally_empty");
 
     RegistryKey<SoundEvent> ITEM_ARMOR_EQUIP_CHAIN = RegistryKey.of("item.armor.equip_chain");
 
@@ -3894,6 +4054,8 @@ public interface SoundEventKeys {
     RegistryKey<SoundEvent> MUSIC_DISC_CREATOR_MUSIC_BOX = RegistryKey.of("music_disc.creator_music_box");
 
     RegistryKey<SoundEvent> MUSIC_DISC_FAR = RegistryKey.of("music_disc.far");
+
+    RegistryKey<SoundEvent> MUSIC_DISC_FLURRY = RegistryKey.of("music_disc.flurry");
 
     RegistryKey<SoundEvent> MUSIC_DISC_LAVA_CHICKEN = RegistryKey.of("music_disc.lava_chicken");
 

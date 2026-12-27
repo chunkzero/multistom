@@ -172,11 +172,11 @@ Registry tags describe game-data membership; they are separate from custom `Tag<
 | Registry ownership | Dynamic registries and registry-tag membership belong to each process. Use `process.registries().blocks()` / `.material()` for contextual tag membership; immutable vanilla protocol definitions can remain shared. |
 | Standalone conversions | `Registries.vanilla()` supplies registries without starting a server. Custom `Registries` implementations must also supply the static registries; `Registries.Delegating` can forward them. |
 | Registration/freezing | Register entries before startup. `Registries.freeze(registries)` / `DynamicRegistry.freeze()` freeze entries; tags remain mutable. `isFrozen()` reports the effective state, subject to shared test/unsafe-operation settings. |
-| Registry-tag definitions | `RegistryTag.reference(tagKey)` and `.direct(keys)` retain references/keys, not a registry. |
-| Iterate/test membership | Replace iteration, `size()`, and `contains(key)` with `tag.resolve(registry)`, `.resolve(registry).size()`, and `.contains(registry, key)`. Missing references resolve empty. |
+| Registry-tag definitions | Store a `TagKey` or `HolderSet.direct(holders)`, as upstream does. Both are resolved in the registry they are used with, never in a default process. |
+| Iterate/test membership | `holders.resolve(registry)` returns the members, or null when the registry does not define the tag. `holders.contains(registry, key)` tests membership, and is false for an undefined tag. |
 | Tag cache invalidation | Revisions track mutations automatically. `ConnectionManager.invalidateTags()` is removed. |
-| Item/block/component predicates | Evaluation takes registries: `predicate.test(registries, value)`. Reusable definitions resolve against the consuming context. |
-| Collection predicates | `test(collection, evaluator)` receives the element-predicate evaluator explicitly. |
+| Item/block/component predicates | Evaluation takes registries: `predicate.test(value, registries)`, as upstream. Pass the consuming process or instance's registries. |
+| Recipes with undefined tags | `RecipeManager` leaves out stonecutter ingredients whose tag the process does not define. |
 | Tool rules | `tool.getSpeed(blockRegistry, block.registryKey())` / `.isCorrectForDrops(blockRegistry, block.registryKey())`. Overloads taking a `Block` are deprecated. |
 
 ## Adventure and audiences
@@ -198,7 +198,9 @@ Registry tags describe game-data membership; they are separate from custom `Tag<
 | Normal sends | `player.sendPacket(...)` and `PacketSendingUtils.sendGroupedPacket(players, packet)` keep their signatures; recipient connections supply encoding context. |
 | Broadcast | `PacketSendingUtils.broadcastPlayPacket(process, packet)`. |
 | Connections/custom servers | `PlayerConnection`, `PlayerSocketConnection`, and socket `Server` constructors require a process. Connection ownership stays fixed. |
-| Authentication utilities | `MojangCrypt` failures throw `IllegalStateException` instead of returning null and reporting through the default process. |
+| Encryption handshake | `SessionKeyExchange` replaces `MojangCrypt`, as upstream. `Auth.Online` holds an X25519 key pair. |
+| Compression | Enabled by the login options packet. Packet contexts report no compression in the login state, even once a threshold is set. |
+| Dialogs | `ShowDialogPacket` translates direct dialogs only; a registry reference is sent unchanged because the packet has no process to look it up in. |
 | Disconnect/shutdown | Pending login-plugin, cookie, known-pack, and resource-pack replies are cancelled. Reentrant callbacks preserve player teardown; closed processes reject late admission/configuration transitions. |
 | Player removal | `ConnectionManager.removePlayer(connection)` returns the detached player, or null. |
 | Encoding context | Low-level code uses `connection.packetContext()`: pool/registry ownership, protocol state, and negotiated compression. |

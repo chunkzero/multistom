@@ -4,6 +4,7 @@ import net.minestom.server.command.builder.arguments.minecraft.ArgumentBlockStat
 import net.minestom.server.command.builder.arguments.minecraft.ArgumentComponent;
 import net.minestom.server.command.builder.arguments.minecraft.ArgumentEntity;
 import net.minestom.server.command.builder.arguments.minecraft.ArgumentFloatRange;
+import net.minestom.server.command.builder.arguments.minecraft.ArgumentHexColor;
 import net.minestom.server.command.builder.arguments.minecraft.ArgumentIntRange;
 import net.minestom.server.command.builder.arguments.minecraft.ArgumentItemStack;
 import net.minestom.server.command.builder.arguments.minecraft.ArgumentKey;
@@ -25,6 +26,8 @@ import net.minestom.server.command.builder.arguments.relative.ArgumentRelativeVe
 import net.minestom.server.command.builder.arguments.relative.ArgumentRelativeVec3;
 import net.minestom.server.command.builder.parser.ArgumentParser;
 import org.jetbrains.annotations.ApiStatus;
+
+import java.util.regex.Pattern;
 
 /**
  * Convenient class listing all the basics {@link Argument}.
@@ -126,6 +129,15 @@ public class ArgumentType {
     }
 
     /**
+     * Creates a new {@link ArgumentPattern}.
+     *
+     * @see ArgumentPattern
+     */
+    public static ArgumentPattern Pattern(String id, Pattern pattern) {
+        return new ArgumentPattern(id, pattern);
+    }
+
+    /**
      * Creates a new {@link ArgumentCommand}.
      *
      * @see ArgumentCommand
@@ -153,6 +165,15 @@ public class ArgumentType {
      */
     public static ArgumentTeamColor TeamColor(String id) {
         return new ArgumentTeamColor(id);
+    }
+
+    /**
+     * Creates a new {@link ArgumentHexColor}.
+     *
+     * @see ArgumentHexColor
+     */
+    public static ArgumentHexColor HexColor(String id) {
+        return new ArgumentHexColor(id);
     }
 
     /**

@@ -27,7 +27,7 @@ public class BlockPredicateIntegrationTest {
                 .putString("LootTable", "minecraft:test")
                 .put("item", itemNbt)
                 .build());
-        assertTrue(predicate.test(env.process().registries(), block));
+        assertTrue(predicate.test(block, env.process().registries()));
     }
 
     @Test
@@ -44,6 +44,6 @@ public class BlockPredicateIntegrationTest {
                 .putString("LootTable", "minecraft:test")
                 .put("item", itemNbt2)
                 .build());
-        assertFalse(predicate.test(env.process().registries(), block));
+        assertFalse(predicate.test(block, env.process().registries()));
     }
 }

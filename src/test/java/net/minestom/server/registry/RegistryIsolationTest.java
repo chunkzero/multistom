@@ -36,14 +36,14 @@ class RegistryIsolationTest {
         assertSame(Block.STONE, first.blocks().get(Block.STONE.key()));
         assertSame(first.blocks().get(Block.STONE.key()), second.blocks().get(Block.STONE.key()));
         var stoneKey = first.blocks().getKey(Block.STONE);
-        assertTrue(firstTag.contains(first.blocks(), stoneKey));
+        assertTrue(firstTag.contains(stoneKey));
         long secondRevision = Registries.tagsRevision(second);
 
         first.blocks().removeTag(key);
         first.blocks().getOrCreateTag(key);
-        assertFalse(firstTag.contains(first.blocks(), stoneKey));
-        assertTrue(secondTag.contains(second.blocks(), stoneKey));
-        assertTrue(Block.staticRegistry().getTag(key).contains(Block.staticRegistry(), stoneKey));
+        assertFalse(first.blocks().getTag(key).contains(stoneKey));
+        assertTrue(second.blocks().getTag(key).contains(stoneKey));
+        assertTrue(Block.staticRegistry().getTag(key).contains(stoneKey));
         assertEquals(secondRevision, Registries.tagsRevision(second));
 
         assertTrue(first.blocks().removeTag(key));
@@ -62,13 +62,13 @@ class RegistryIsolationTest {
         var secondTag = second.biome().getTag(tagKey);
         assertNotNull(firstTag);
         assertNotNull(secondTag);
-        var biomeKey = firstTag.resolve(first.biome()).iterator().next();
+        var biomeKey = firstTag.iterator().next();
         long firstRevision = Registries.tagsRevision(first);
         long secondRevision = Registries.tagsRevision(second);
 
         assertTrue(first.biome().remove(biomeKey.key()));
-        assertFalse(firstTag.contains(first.biome(), biomeKey));
-        assertTrue(secondTag.contains(second.biome(), biomeKey));
+        assertFalse(first.biome().getTag(tagKey).contains(biomeKey));
+        assertTrue(second.biome().getTag(tagKey).contains(biomeKey));
         assertNotNull(second.biome().get(biomeKey));
         assertTrue(Registries.tagsRevision(first) > firstRevision);
         assertEquals(secondRevision, Registries.tagsRevision(second));
@@ -80,19 +80,19 @@ class RegistryIsolationTest {
         var second = Registries.vanilla();
         var repairable = Material.DIAMOND_SWORD.prototype().get(DataComponents.REPAIRABLE);
         assertNotNull(repairable);
-        assertNotNull(repairable.key());
+        if (!(repairable instanceof TagKey<Material> repairableTag)) throw new AssertionError("Expected a tag, got " + repairable);
         assertTrue(repairable.contains(first.material(), Material.DIAMOND));
-        assertTrue(first.material().removeTag(repairable.key()));
+        assertTrue(first.material().removeTag(repairableTag));
         assertFalse(repairable.contains(first.material(), Material.DIAMOND));
         assertTrue(repairable.contains(second.material(), Material.DIAMOND));
 
         var tool = Material.DIAMOND_PICKAXE.prototype().get(DataComponents.TOOL);
         assertNotNull(tool);
-        float vanillaSpeed = tool.getSpeed(second.blocks(), Block.STONE.registryKey());
+        float vanillaSpeed = tool.getSpeed(Block.STONE.registryKey(), second.blocks());
         assertTrue(vanillaSpeed > tool.defaultMiningSpeed());
         first.blocks().removeTag(TagKey.ofHash("#minecraft:mineable/pickaxe"));
-        assertEquals(tool.defaultMiningSpeed(), tool.getSpeed(first.blocks(), Block.STONE.registryKey()));
-        assertEquals(vanillaSpeed, tool.getSpeed(second.blocks(), Block.STONE.registryKey()));
+        assertEquals(tool.defaultMiningSpeed(), tool.getSpeed(Block.STONE.registryKey(), first.blocks()));
+        assertEquals(vanillaSpeed, tool.getSpeed(Block.STONE.registryKey(), second.blocks()));
     }
 
     @Test
@@ -100,7 +100,7 @@ class RegistryIsolationTest {
         var first = Registries.vanilla();
         var second = Registries.vanilla();
         var materials = Material.DIAMOND_SWORD.prototype().get(DataComponents.REPAIRABLE);
-        assertNotNull(materials);
+        if (!(materials instanceof TagKey<Material> materialsTag)) throw new AssertionError("Expected a tag, got " + materials);
         var itemPredicate = new ItemPredicate(materials, null, null);
         var bundlePredicate = new DataComponentPredicate.BundleContents(
                 CollectionPredicate.<ItemStack, ItemPredicate>builder()
@@ -112,10 +112,9 @@ class RegistryIsolationTest {
         var predicate = new ItemPredicate(List.of(Material.BUNDLE)).and(predicates);
         var bundle = ItemStack.of(Material.BUNDLE).with(DataComponents.BUNDLE_CONTENTS,
                 List.of(ItemStack.of(Material.DIAMOND)));
-        assertTrue(predicate.test(first, bundle));
-        assertNotNull(materials.key());
-        first.material().removeTag(materials.key());
-        assertFalse(predicate.test(first, bundle));
-        assertTrue(predicate.test(second, bundle));
+        assertTrue(predicate.test(bundle, first));
+        first.material().removeTag(materialsTag);
+        assertFalse(predicate.test(bundle, first));
+        assertTrue(predicate.test(bundle, second));
     }
 }

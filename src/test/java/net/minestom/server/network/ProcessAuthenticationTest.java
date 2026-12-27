@@ -3,8 +3,10 @@ package net.minestom.server.network;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.minestom.server.Auth;
+import net.minestom.server.MinecraftConstants;
 import net.minestom.server.ServerProcess;
 import net.minestom.server.event.player.AsyncPlayerPreLoginEvent;
+import net.minestom.server.listener.preplay.SessionKeyExchange;
 import net.minestom.server.network.packet.client.handshake.ClientHandshakePacket;
 import net.minestom.server.network.packet.client.login.ClientEncryptionResponsePacket;
 import net.minestom.server.network.packet.client.login.ClientLoginPluginResponsePacket;
@@ -17,10 +19,10 @@ import net.minestom.server.network.player.GameProfile;
 import net.minestom.testing.ServerProcessPair;
 import org.junit.jupiter.api.Test;
 
-import javax.crypto.Cipher;
 import javax.crypto.Mac;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.security.KeyPairGenerator;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -49,7 +51,7 @@ class ProcessAuthenticationTest {
     }
 
     @Test
-    void onlineChallengesUseIndependentKeysAndVerifyTheirOwnNonce() throws Exception {
+    void onlineChallengesUseIndependentKeysAndVerifyTheirOwnSignature() throws Exception {
         var firstAuth = new Auth.Online();
         var secondAuth = new Auth.Online();
         try (var pair = new ServerProcessPair(firstAuth, secondAuth)) {
@@ -66,34 +68,32 @@ class ProcessAuthenticationTest {
                 var secondRequest = assertInstanceOf(EncryptionRequestPacket.class, second.read());
                 assertArrayEquals(firstAuth.keyPair().getPublic().getEncoded(), firstRequest.publicKey());
                 assertArrayEquals(secondAuth.keyPair().getPublic().getEncoded(), secondRequest.publicKey());
-                var cipher = Cipher.getInstance("RSA");
-                cipher.init(Cipher.ENCRYPT_MODE, secondAuth.keyPair().getPublic());
-                byte[] wrongNonce = secondRequest.verifyToken().clone();
-                wrongNonce[0] ^= 1;
-                second.send(new ClientEncryptionResponsePacket(new byte[0], cipher.doFinal(wrongNonce)));
-                assertInstanceOf(LoginDisconnectPacket.class, second.read());
-                // First's challenge is still usable after a failed login to second.
-                cipher.init(Cipher.ENCRYPT_MODE, firstAuth.keyPair().getPublic());
-                wrongNonce = firstRequest.verifyToken().clone();
-                wrongNonce[0] ^= 1;
-                first.send(new ClientEncryptionResponsePacket(new byte[0], cipher.doFinal(wrongNonce)));
-                assertInstanceOf(LoginDisconnectPacket.class, first.read());
+                byte[] clientKey = KeyPairGenerator.getInstance("X25519").generateKeyPair().getPublic().getEncoded();
+                // A signature derived for A's challenge must not authenticate a client on B.
+                byte[] firstSignature = SessionKeyExchange.derive(firstAuth.keyPair(), "", "SameName", clientKey,
+                        MinecraftConstants.PROTOCOL_VERSION, firstRequest.salt(), true).signature();
+                second.send(new ClientEncryptionResponsePacket(clientKey, firstSignature));
+                assertEncryptionFailed(second);
+                // First's challenge is still pending after a failed login to second.
+                byte[] wrongSignature = firstSignature.clone();
+                wrongSignature[0] ^= 1;
+                first.send(new ClientEncryptionResponsePacket(clientKey, wrongSignature));
+                assertEncryptionFailed(first);
             }
-            for (boolean malformedNonce : List.of(true, false)) {
-                try (var malformed = new ProtocolClient(pair.second())) {
-                    malformed.login("Malformed", UUID.randomUUID());
-                    var request = assertInstanceOf(EncryptionRequestPacket.class, malformed.read());
-                    var cipher = Cipher.getInstance("RSA");
-                    cipher.init(Cipher.ENCRYPT_MODE, secondAuth.keyPair().getPublic());
-                    byte[] token = malformedNonce ? new byte[]{1} : cipher.doFinal(request.verifyToken());
-                    malformed.send(new ClientEncryptionResponsePacket(new byte[]{1}, token));
-                    var disconnect = assertInstanceOf(LoginDisconnectPacket.class, malformed.read());
-                    assertEquals(Component.text("Encryption failed!", NamedTextColor.RED), disconnect.kickMessage());
-                    assertInstanceOf(IllegalStateException.class, secondErrors.poll(5, TimeUnit.SECONDS));
-                    assertTrue(firstErrors.isEmpty());
-                }
+            try (var malformed = new ProtocolClient(pair.second())) {
+                malformed.login("Malformed", UUID.randomUUID());
+                assertInstanceOf(EncryptionRequestPacket.class, malformed.read());
+                malformed.send(new ClientEncryptionResponsePacket(new byte[]{1}, new byte[32]));
+                assertEncryptionFailed(malformed);
             }
+            assertTrue(firstErrors.isEmpty());
+            assertTrue(secondErrors.isEmpty());
         }
+    }
+
+    private static void assertEncryptionFailed(ProtocolClient client) throws Exception {
+        var disconnect = assertInstanceOf(LoginDisconnectPacket.class, client.read());
+        assertEquals(Component.text("Encryption failed!", NamedTextColor.RED), disconnect.kickMessage());
     }
 
     @Test

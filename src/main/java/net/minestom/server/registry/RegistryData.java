@@ -20,7 +20,7 @@ import net.minestom.server.entity.EquipmentSlot;
 import net.minestom.server.entity.attribute.Attribute;
 import net.minestom.server.instance.block.Block;
 import net.minestom.server.instance.block.BlockEntityType;
-import net.minestom.server.instance.block.BlockSoundType;
+import net.minestom.server.instance.block.BlockSoundSet;
 import net.minestom.server.item.Material;
 import net.minestom.server.item.component.Equippable;
 import net.minestom.server.item.component.TypedCustomData;
@@ -41,10 +41,12 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BiFunction;
 import java.util.function.Function;
@@ -109,10 +111,6 @@ public final class RegistryData {
         return new GameEventEntry(namespace, properties);
     }
 
-    public static BlockSoundTypeEntry blockSoundTypeEntry(String namespace, Properties properties) {
-        return new BlockSoundTypeEntry(namespace, properties);
-    }
-
     /**
      * Loads a registry file from the data resources, falling back to the working directory.
      *
@@ -174,30 +172,31 @@ public final class RegistryData {
             namespaces.put(value.key(), value);
         }
         // Load tags if they exist
-        Map<TagKey<T>, RegistryTagImpl.Backed<T>> tags = loadTags(key);
+        Map<TagKey<T>, RegistryTag<T>> tags = loadTags(key);
         return new StaticRegistry<>(key, namespaces, ids, tags);
     }
 
     @ApiStatus.Internal
-    static <T> @Unmodifiable Map<TagKey<T>, RegistryTagImpl.Backed<T>> loadTags(Key registryKey) {
+    static <T> @Unmodifiable Map<TagKey<T>, RegistryTag<T>> loadTags(Key registryKey) {
         final var tagJson = RegistryData.load(String.format("tags/%s.json", registryKey.value()), false);
-        final HashMap<TagKey<T>, RegistryTagImpl.Backed<T>> tags = new HashMap<>(tagJson.size());
+        final HashMap<TagKey<T>, RegistryTag<T>> tags = new HashMap<>(tagJson.size());
         for (String tagName : tagJson.asMap().keySet()) {
-            final TagKeyImpl<T> tagKey = new TagKeyImpl<>(Key.key(tagName));
-            final RegistryTagImpl.Backed<T> tagValue = tags.computeIfAbsent(tagKey, RegistryTagImpl.Backed::new);
-            getTagValues(tagValue, tagJson, tagName);
+            final Set<RegistryKey<T>> members = new HashSet<>();
+            getTagValues(members, tagJson, tagName);
+            final TagKey<T> tagKey = TagKey.of(Key.key(tagName));
+            tags.put(tagKey, new RegistryTagImpl<>(tagKey, members));
         }
         return Map.copyOf(tags);
     }
 
-    private static <T> void getTagValues(RegistryTagImpl.Backed<T> tag, Properties main, String value) {
+    private static <T> void getTagValues(Set<RegistryKey<T>> members, Properties main, String value) {
         Properties section = main.section(value);
         final List<String> tagValues = section.getList("values");
         tagValues.forEach(tagString -> {
             if (tagString.startsWith("#")) {
-                getTagValues(tag, main, tagString.substring(1));
+                getTagValues(members, main, tagString.substring(1));
             } else {
-                tag.add(RegistryKey.of(tagString));
+                members.add(RegistryKey.of(tagString));
             }
         });
     }
@@ -222,6 +221,7 @@ public final class RegistryData {
         private static final short REDSTONE_CONDUCTOR_OFFSET = 1 << 6;
         private static final short SIGNAL_SOURCE_OFFSET = 1 << 7;
         private static final short FLUID_OFFSET = 1 << 8;
+        private static final short LIGHT_USES_SHAPE_OFFSET = 1 << 9;
 
         private final Key key;
         private final int id;
@@ -234,12 +234,11 @@ public final class RegistryData {
         private final float jumpFactor;
         private final int mapColorId;
         private final short packedFlags;
-        private final boolean blocksMotion;
         private final byte lightEmission;
         private final byte lightBlocked;
         private final @Nullable BlockEntityType blockEntityType;
         private final @Nullable Material material;
-        private final @Nullable BlockSoundType blockSoundType;
+        private final @Nullable RegistryKey<BlockSoundSet> blockSoundSet;
         private final Shape outlineShape;
         private final Shape interactionShape;
         private final Shape visualShape;
@@ -260,17 +259,17 @@ public final class RegistryData {
             this.mapColorId = fromParent(parent, BlockEntry::mapColorId, main, "mapColorId", Properties::getInt, 0);
             boolean air = fromParent(parent, BlockEntry::isAir, main, "air", Properties::getBoolean, false);
             boolean solid = fromParent(parent, BlockEntry::isSolid, main, "solid", Properties::getBoolean, null);
-            this.blocksMotion = fromParent(parent, BlockEntry::blocksMotion, main, "blocksMotion", Properties::getBoolean, false);
             boolean liquid = fromParent(parent, BlockEntry::isLiquid, main, "liquid", Properties::getBoolean, false);
             boolean fluid = fromParent(parent, BlockEntry::isFluid, main, "fluid", Properties::getBoolean, false);
             boolean occludes = fromParent(parent, BlockEntry::occludes, main, "occludes", Properties::getBoolean, true);
             boolean requiresTool = fromParent(parent, BlockEntry::requiresTool, main, "requiresTool", Properties::getBoolean, true);
             this.lightEmission = fromParent(parent, BlockEntry::lightEmission, main, "lightEmission", Properties::getInt, 0).byteValue();
             this.lightBlocked = fromParent(parent, BlockEntry::lightBlocked, main, "lightBlock", Properties::getInt, 0).byteValue();
+            boolean lightUsesShape = fromParent(parent, BlockEntry::lightUsesShape, main, "lightUsesShape", Properties::getBoolean, false);
             boolean replaceable = fromParent(parent, BlockEntry::isReplaceable, main, "replaceable", Properties::getBoolean, false);
-            this.blockSoundType = fromParent(parent, BlockEntry::getBlockSoundType, main, "soundType", (properties, string) -> {
-                final String soundTypeKey = properties.getString(string);
-                return soundTypeKey != null ? BlockSoundType.fromKey(soundTypeKey) : null;
+            this.blockSoundSet = fromParent(parent, BlockEntry::blockSoundSet, main, "soundType", (properties, string) -> {
+                final String soundSetKey = properties.getString(string);
+                return soundSetKey != null ? RegistryKey.<BlockSoundSet>of(soundSetKey) : null;
             }, null);
             {
                 final Properties blockEntity = main.section("blockEntity");
@@ -329,7 +328,8 @@ public final class RegistryData {
                             (requiresTool ? REQUIRES_TOOL_OFFSET : 0) |
                             (replaceable ? REPLACEABLE_OFFSET : 0) |
                             (redstoneConductor ? REDSTONE_CONDUCTOR_OFFSET : 0) |
-                            (signalSource ? SIGNAL_SOURCE_OFFSET : 0)
+                            (signalSource ? SIGNAL_SOURCE_OFFSET : 0) |
+                            (lightUsesShape ? LIGHT_USES_SHAPE_OFFSET : 0)
             );
         }
 
@@ -400,10 +400,6 @@ public final class RegistryData {
             return (packedFlags & SOLID_OFFSET) != 0;
         }
 
-        public boolean blocksMotion() {
-            return blocksMotion;
-        }
-
         public boolean isLiquid() {
             return (packedFlags & LIQUID_OFFSET) != 0;
         }
@@ -426,6 +422,10 @@ public final class RegistryData {
 
         public int lightBlocked() {
             return lightBlocked;
+        }
+
+        public boolean lightUsesShape() {
+            return (packedFlags & LIGHT_USES_SHAPE_OFFSET) != 0;
         }
 
         public boolean isReplaceable() {
@@ -488,8 +488,8 @@ public final class RegistryData {
             return occlusionShape;
         }
 
-        public @Nullable BlockSoundType getBlockSoundType() {
-            return this.blockSoundType;
+        public @Nullable RegistryKey<BlockSoundSet> blockSoundSet() {
+            return this.blockSoundSet;
         }
     }
 
@@ -805,16 +805,6 @@ public final class RegistryData {
                     main.getBoolean("clientSync"),
                     main.getDouble("maxValue"),
                     main.getDouble("minValue"));
-        }
-    }
-
-    public record BlockSoundTypeEntry(Key key, float volume, float pitch,
-                                      SoundEvent breakSound, SoundEvent hitSound, SoundEvent fallSound,
-                                      SoundEvent placeSound, SoundEvent stepSound) {
-        public BlockSoundTypeEntry(String namespace, Properties main) {
-            this(Key.key(namespace), main.getFloat("volume"),
-                    main.getFloat("pitch"), SoundEvent.fromKey(main.getString("breakSound")), SoundEvent.fromKey(main.getString("hitSound")),
-                    SoundEvent.fromKey(main.getString("fallSound")), SoundEvent.fromKey(main.getString("placeSound")), SoundEvent.fromKey(main.getString("stepSound")));
         }
     }
 

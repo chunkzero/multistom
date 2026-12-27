@@ -24,6 +24,7 @@ import net.minestom.server.network.plugin.LoginPluginMessageProcessor;
 import net.minestom.server.utils.validate.Check;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
+import org.jetbrains.annotations.Unmodifiable;
 
 import java.net.SocketAddress;
 import java.util.Collection;
@@ -143,6 +144,19 @@ public abstract class PlayerConnection implements ProcessOwned {
      */
     public int getServerPort() {
         return process().server().getPort();
+    }
+
+    /**
+     * Gets the properties the client appended to the server address. A server that transfers the client
+     * chooses them with {@link TransferPacket}. When the client followed an SRV record, the {@code _o}
+     * property holds the address it was originally given.
+     * <p>
+     * WARNING: they are given by the client, they can hold anything.
+     *
+     * @return the properties, empty when the client sent none
+     */
+    public @Unmodifiable Map<String, String> getConnectionProperties() {
+        return Map.of();
     }
 
 
@@ -348,8 +362,20 @@ public abstract class PlayerConnection implements ProcessOwned {
      * @param port the port, usually 25565.
      */
     public void transfer(String host, int port) {
-        OutgoingTransferEvent event = new OutgoingTransferEvent(this.player, host, port);
-        process().eventHandler().callCancellable(event, () -> this.sendPacket(new TransferPacket(event.getHost(), event.getPort())));
+        transfer(host, port, Map.of());
+    }
+
+    /**
+     * Attempts to transfer the player to another server, using the {@link TransferPacket}.
+     *
+     * @param host       the host, usually an IP or domain name.
+     * @param port       the port, usually 25565.
+     * @param properties the properties the client appends to the address in its handshake with the target server
+     */
+    public void transfer(String host, int port, Map<String, String> properties) {
+        OutgoingTransferEvent event = new OutgoingTransferEvent(this.player, host, port, properties);
+        process().eventHandler().callCancellable(event, () -> this.sendPacket(
+                new TransferPacket(event.getHost(), event.getPort(), event.getProperties())));
     }
 
     /**

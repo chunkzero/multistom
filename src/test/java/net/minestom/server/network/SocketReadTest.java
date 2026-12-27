@@ -4,6 +4,8 @@ import net.minestom.server.network.packet.PacketReading;
 import net.minestom.server.network.packet.PacketWriting;
 import net.minestom.server.network.packet.client.ClientPacket;
 import net.minestom.server.network.packet.client.common.ClientPluginMessagePacket;
+import net.minestom.server.network.packet.client.login.ClientLoginAcknowledgedPacket;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -11,6 +13,7 @@ import java.util.List;
 import java.util.zip.DataFormatException;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 public class SocketReadTest {
 
@@ -30,6 +33,24 @@ public class SocketReadTest {
         }
         List<ClientPacket> packets = packets1.stream().map(PacketReading.ParsedPacket::packet).toList();
         assertEquals(List.of(packet), packets);
+    }
+
+    @Test
+    public void loginFramesAreUncompressed() throws DataFormatException {
+        var acknowledged = new ClientLoginAcknowledgedPacket();
+        var packet = new ClientPluginMessagePacket("channel", new byte[2000]);
+
+        var buffer = NetworkBuffer.staticBuffer(8192);
+        PacketWriting.writeFramedPacket(buffer, ConnectionState.LOGIN, acknowledged, 0);
+        PacketWriting.writeFramedPacket(buffer, ConnectionState.CONFIGURATION, packet, 256);
+
+        var readResult = PacketReading.readClients(buffer, ConnectionState.LOGIN, true);
+        if (!(readResult instanceof PacketReading.Result.Success<ClientPacket>(
+                List<PacketReading.ParsedPacket<ClientPacket>> parsed
+        ))) {
+            throw new AssertionError("Expected a success result, got " + readResult);
+        }
+        assertEquals(List.of(acknowledged, packet), parsed.stream().map(PacketReading.ParsedPacket::packet).toList());
     }
 
     @ParameterizedTest
@@ -139,6 +160,15 @@ public class SocketReadTest {
         }
         // 5 = max var-int size
         assertEquals(5, requiredCapacity);
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    public void malformedLength(boolean compressed) {
+        var buffer = NetworkBuffer.staticBuffer(5);
+        for (int i = 0; i < 5; i++) buffer.write(NetworkBuffer.BYTE, (byte) 0x80);
+
+        assertThrows(DataFormatException.class, () -> PacketReading.readClients(buffer, ConnectionState.PLAY, compressed));
     }
 
 }

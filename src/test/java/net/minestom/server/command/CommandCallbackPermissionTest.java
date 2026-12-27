@@ -63,7 +63,7 @@ class CommandCallbackPermissionTest {
 
                 @Override
                 public ArgumentParserType parser() {
-                    return ArgumentParserType.STRING;
+                    return ArgumentParserType.WORD;
                 }
             };
             var sibling = new Argument<String>("sibling") {
@@ -77,7 +77,7 @@ class CommandCallbackPermissionTest {
 
                 @Override
                 public ArgumentParserType parser() {
-                    return ArgumentParserType.STRING;
+                    return ArgumentParserType.WORD;
                 }
             };
             var executed = new AtomicInteger();

@@ -9,6 +9,7 @@ import net.minestom.server.entity.PlayerHand;
 import net.minestom.server.entity.metadata.LivingEntityMeta;
 import net.minestom.server.event.item.PlayerCancelItemUseEvent;
 import net.minestom.server.event.player.PlayerCancelDiggingEvent;
+import net.minestom.server.event.player.PlayerChangeDiggingDirectionEvent;
 import net.minestom.server.event.player.PlayerFinishDiggingEvent;
 import net.minestom.server.event.player.PlayerStabEvent;
 import net.minestom.server.event.player.PlayerStartDiggingEvent;
@@ -34,27 +35,31 @@ public final class PlayerActionListener {
         if (instance == null) return;
 
         DiggingResult diggingResult = null;
-        if (status == ClientPlayerActionPacket.Status.STARTED_DIGGING) {
-            if (!instance.isChunkLoaded(blockPosition)) return;
-            diggingResult = startDigging(player, instance, blockPosition, packet.blockFace());
-        } else if (status == ClientPlayerActionPacket.Status.CANCELLED_DIGGING) {
-            if (!instance.isChunkLoaded(blockPosition)) return;
-            diggingResult = cancelDigging(player, instance, blockPosition);
-        } else if (status == ClientPlayerActionPacket.Status.FINISHED_DIGGING) {
-            if (!instance.isChunkLoaded(blockPosition)) return;
-            diggingResult = finishDigging(player, instance, blockPosition, packet.blockFace());
-        } else if (status == ClientPlayerActionPacket.Status.DROP_ITEM_STACK) {
-            dropStack(player);
-        } else if (status == ClientPlayerActionPacket.Status.DROP_ITEM) {
-            dropSingle(player);
-        } else if (status == ClientPlayerActionPacket.Status.UPDATE_ITEM_STATE) {
-            updateItemState(player);
-        } else if (status == ClientPlayerActionPacket.Status.SWAP_ITEM_HAND) {
-            swapItemHand(player);
-        } else if (status == ClientPlayerActionPacket.Status.STAB) {
-            stab(player);
+        switch (status) {
+            case STARTED_DIGGING -> {
+                if (!instance.isChunkLoaded(blockPosition)) return;
+                diggingResult = startDigging(player, instance, blockPosition, packet.blockFace());
+            }
+            case CHANGED_DIGGING_DIRECTION -> {
+                if (!instance.isChunkLoaded(blockPosition)) return;
+                diggingResult = changeDiggingDirection(player, instance, blockPosition, packet.blockFace());
+            }
+            case CANCELLED_DIGGING -> {
+                if (!instance.isChunkLoaded(blockPosition)) return;
+                diggingResult = cancelDigging(player, instance, blockPosition);
+            }
+            case FINISHED_DIGGING -> {
+                if (!instance.isChunkLoaded(blockPosition)) return;
+                diggingResult = finishDigging(player, instance, blockPosition, packet.blockFace());
+            }
+            case DROP_ITEM_STACK -> dropStack(player);
+            case DROP_ITEM -> dropSingle(player);
+            case UPDATE_ITEM_STATE -> updateItemState(player);
+            case CANCEL_USE_ITEM -> cancelItemUse(player);
+            case SWAP_ITEM_HAND -> swapItemHand(player);
+            case STAB -> stab(player);
         }
-        // Acknowledge start/cancel/finish digging status
+        // Acknowledge start/change/cancel/finish digging status
         if (diggingResult != null) {
             player.sendPacket(new AcknowledgeBlockChangePacket(packet.sequence()));
             if (!diggingResult.success()) {
@@ -85,6 +90,14 @@ public final class PlayerActionListener {
         }
         // Client only sends a single STARTED_DIGGING when insta-break is enabled
         return breakBlock(instance, player, blockPosition, block, blockFace);
+    }
+
+    private static DiggingResult changeDiggingDirection(Player player, Instance instance, Point blockPosition, BlockFace blockFace) {
+        final Block block = instance.getBlock(blockPosition);
+
+        PlayerChangeDiggingDirectionEvent event = new PlayerChangeDiggingDirectionEvent(player, instance, block, blockPosition.asBlockVec(), blockFace);
+        player.process().eventHandler().call(event);
+        return new DiggingResult(block, true);
     }
 
     private static DiggingResult cancelDigging(Player player, Instance instance, Point blockPosition) {
@@ -128,7 +141,7 @@ public final class PlayerActionListener {
             // Check if the currently held item can break the block
             case ADVENTURE -> !itemInMainHand
                     .get(DataComponents.CAN_BREAK, BlockPredicates.NEVER)
-                    .test(player.getPlayerConnection().process().registries(), block);
+                    .test(block, player.getInstance().registries());
             // Certain tools (swords, tridents, maces) can't break blocks in creative
             case CREATIVE -> {
                 final Tool tool = itemInMainHand.get(DataComponents.TOOL);
@@ -168,6 +181,13 @@ public final class PlayerActionListener {
         // Reset server state
         final boolean isOffHand = hand == PlayerHand.OFF;
         player.refreshActiveHand(false, isOffHand, cancelUseEvent.isRiptideSpinAttack());
+        player.clearItemUse();
+    }
+
+    private static void cancelItemUse(Player player) {
+        LivingEntityMeta meta = player.getLivingEntityMeta();
+        if (meta == null || !meta.isHandActive()) return;
+        player.refreshActiveHand(false, meta.getActiveHand() == PlayerHand.OFF, false);
         player.clearItemUse();
     }
 

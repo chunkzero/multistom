@@ -296,9 +296,9 @@ class ProcessConnectionTest {
                 assertEquals(Difficulty.HARD, only(secondPackets, ServerDifficultyPacket.class).difficulty());
                 assertEquals(List.of(firstId), tabList(firstPackets));
                 assertEquals(List.of(secondId), tabList(secondPackets));
-                assertTrue(only(firstPackets, DeclareCommandsPacket.class).nodes().stream().anyMatch(node -> node.name.equals("first")));
-                assertFalse(only(firstPackets, DeclareCommandsPacket.class).nodes().stream().anyMatch(node -> node.name.equals("second")));
-                assertTrue(only(secondPackets, DeclareCommandsPacket.class).nodes().stream().anyMatch(node -> node.name.equals("second")));
+                assertTrue(only(firstPackets, DeclareCommandsPacket.class).nodes().stream().anyMatch(node -> node.name().equals("first")));
+                assertFalse(only(firstPackets, DeclareCommandsPacket.class).nodes().stream().anyMatch(node -> node.name().equals("second")));
+                assertTrue(only(secondPackets, DeclareCommandsPacket.class).nodes().stream().anyMatch(node -> node.name().equals("second")));
 
                 a.send(new ClientPlayerLoadedPacket());
                 b.send(new ClientPlayerLoadedPacket());
